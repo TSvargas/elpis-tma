@@ -205,7 +205,9 @@ TRANSFER = [
      '            if a.para == "claude" and os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "claude-vscode":\n'
      '                import urllib.parse\n'
      '                os.startfile("vscode://anthropic.claude-code/open?prompt=" + urllib.parse.quote(prompt, safe=""))\n'
-     '                print("A aba abriu no VS Code com o texto pronto: falta o usuário apertar Enter nela.", file=sys.stderr)\n'
+     '                print("Link entregue ao VS Code. Na primeira vez ele pergunta se o Claude Code pode abrir o link, e só o usuário "\n'
+     '                      "confirma. A aba nova traz o texto pronto: falta ele apertar Enter. Se nada abrir, o texto está em "\n'
+     '                      f"{p / \'prompt.txt\'}", file=sys.stderr)\n'
      '            else:\n'
      '                subprocess.run(cmd, env=env, check=True, timeout=30, stdout=subprocess.DEVNULL)\n'),
     # O agente escreve /c/Users/... no Git Bash; para o Python isso seria C:\\c\\Users.

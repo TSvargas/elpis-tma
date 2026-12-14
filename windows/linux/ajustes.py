@@ -228,6 +228,11 @@ WF = [
             info.st_mtime_ns, info.st_ctime_ns)
 ''', '''    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
 '''),
+    # Escopo não passa por atalho nem troca de disco. O Python vê a junction, o atalho comum do Windows,
+    # como pasta, e "D:nome" ignora a raiz do projeto.
+    ("""any(c in '*?[]"\\\\' or""", """any(c in '*?[]"\\\\:' or"""),
+    ('        valid = stat.S_ISREG(mode) if i == len(parts) - 1 else stat.S_ISDIR(mode)\n',
+     '        valid = stat.S_ISREG(mode) if i == len(parts) - 1 else stat.S_ISDIR(mode) and not path.is_junction()\n'),
     # Não há bit de execução: todo arquivo parece executável, e .py e .sh precisam do interpretador.
     ('if path.is_file() and not os.access(path, os.X_OK):', 'if path.is_file():'),
 ]

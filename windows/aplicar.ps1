@@ -19,7 +19,11 @@ autor, sem a skill asaas e com o MCP meta-ads do Codex desligado (pede token).
 
 Os comandos que o repositório só tem para Linux (handoff completo, transfer, wf, theme e outros) rodam
 pela camada linux/: hook-windows.py supre o que falta ao Python, preludio.sh ao bash, e ajustes.py gera
-as cópias que precisam mudar. Os hooks em Python passam pela mesma camada.
+as cópias que precisam mudar. Os hooks em Python passam pela mesma camada. Depois de mudar algo nela, e
+antes de aplicar:
+
+    python -X utf8 testes/camada.py      a camada em si, meio minuto
+    bash testes/suites.sh wf.sh arc.sh   as suítes do autor contra os comandos ajustados
 #>
 param([switch]$Conferir, [switch]$Forcar)
 $ErrorActionPreference = 'Stop'
@@ -175,6 +179,7 @@ function codex_config {
     $t = $t.Replace('bearer_token_env_var = "META_ADS_ACCESS_TOKEN"', "bearer_token_env_var = ""META_ADS_ACCESS_TOKEN""`nenabled = false")
     # O sandbox "elevated" pede administrador para se instalar. Este segura gravação e rede dos Workers sem isso
     $t = $t.Replace('sandbox = "elevated"', 'sandbox = "unelevated"')
+    $t = $t.Replace("o handoff do Windows não tem --mcp; ligue com`n# codex -c mcp_servers.rea.enabled=true.", 'o handoff liga com --mcp rea.')
     # Sem isto, o Codex pergunta se confia na pasta a cada projeto novo, e um Worker ficaria parado esperando.
     # Ele procura o caminho em minúsculas, mas não converte letra acentuada
     # e resolve os links: vale a pasta de verdade, mesmo com este script chamado por ~/Elpis

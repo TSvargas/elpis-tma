@@ -9,7 +9,7 @@
 # é gasta. Uma falha que consta em diferencas.txt é esperada no Windows e não reprova a rodada.
 # MANTER=1 preserva a cópia temporária.
 set -uo pipefail
-aqui="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
+aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 espelho="$(mktemp -d)"
 trap '[ -n "${MANTER:-}" ] || rm -rf "$espelho"' EXIT
 git -C "$HOME/dotfiles" -c core.autocrlf=false archive HEAD | tar -x -C "$espelho" 2> /dev/null
@@ -27,9 +27,34 @@ export -f winpid
 sed -i -E -e 's/--limite (2|10|15|20)s/--limite 90s/g' -e 's/in \$\(seq ([568]0)\)/in $(seq \10)/' \
   -e 's/(inicio \)\) -lt 1[05]) \]/\10 ]/' "$espelho"/tests/*.sh
 # O evento do hook traz a pasta e o transcript no formato do Windows.
-sed -i 's#"$fonte" "$td/proj" "$td/$tr"#"$fonte" "$(cygpath -m "$td/proj")" "$(cygpath -m "$td/$tr")"#' "$espelho/tests/compact-estado.sh"
-# O JSON do cartão escapa as barras invertidas do caminho.
-sed -i 's/str(external) in card.read_text()/json.dumps(str(external))[1:-1] in card.read_text()/' "$espelho/tests/wf.sh"
+sed -i -e 's#"$fonte" "$td/proj" "$td/$tr"#"$fonte" "$(cygpath -m "$td/proj")" "$(cygpath -m "$td/$tr")"#' \
+  -e 's#"$td/proj" "$td/zero.jsonl"#"$(cygpath -m "$td/proj")" "$(cygpath -m "$td/zero.jsonl")"#' "$espelho/tests/compact-estado.sh"
+# O PATH mínimo do último teste: no Windows, o Python e o git não ficam em /usr/bin.
+sed -i 's#/vazio:/usr/bin:/bin"#/vazio:/usr/bin:/mingw64/bin:$(dirname "$(type -P python.exe)")"#' "$espelho/tests/compact-estado.sh"
+# O JSON do cartão e do briefing escapa as barras invertidas do caminho, e o erro de arquivo ausente as mostra.
+sed -i -E -e 's/str\(external\) in card.read_text\(\)/json.dumps(str(external))[1:-1] in card.read_text()/' \
+  -e "s#^(    \('sem-[a-z]+', .*), '/([a-z.]+)'\),#\1, os.sep + '\2'),#" \
+  -e "s/f'(\"[a-z-]+\"): \"\{(external|aprovada)\}\"'/f'\1: {json.dumps(str(\2))}'/" "$espelho/tests/wf.sh"
+# O Windows não tem FIFO em disco; os outros três arquivos inválidos seguem no teste.
+sed -i -e '/^os.mkfifo(fifo)$/d' -e 's/^for invalid in (fifo, /for invalid in (/' "$espelho/tests/wf.sh"
+# O date do Git Bash não tem a tabela de fusos e responderia em UTC: vale o fuso da máquina.
+# O fastfetch instalado no Windows não traz o módulo Screen Time, que abriria o comando pelo cmd.
+sed -i -e '/^export TZ=/d' -e '/^cat > "$tmp\/fastfetch.jsonc"/,/^checa "fastfetch omite/d' "$espelho/tests/screen-time.sh"
+# Link simbólico pede privilégio: motor de mentira vira arquivo, e o link de pasta vira junction.
+sed -i -E "s#^\((project / '[a-z-]+')\)\.symlink_to\(.*#__import__('_winapi').CreateJunction(str(project / 'pasta'), str(\1))#" \
+  "$espelho/tests/wf.sh"
+sed -i -e "s#(bin_dir / name).symlink_to('/bin/true')#(bin_dir / name).touch()#" \
+  -e "s#(outside / 'link').symlink_to(restricted, target_is_directory=True)#__import__('_winapi').CreateJunction(str(restricted), str(outside / 'link'))#" \
+  "$espelho/tests/handoff-restrito.py"
+# escrita-externa.sh: o console faz o papel do pty; o ambiente mínimo leva o que o Windows exige; e no NTFS
+# quem protege o arquivo é a pasta do usuário, não o modo 0600.
+mkdir "$espelho/.pty"
+printf 'import os\ndef openpty(): return os.open("CONIN$", os.O_RDWR), os.open("CONOUT$", os.O_RDWR)\n' > "$espelho/.pty/pty.py"
+export PYTHONPATH="$espelho/.pty"
+# /dev/null/x viraria uma pasta no disco. O BASH_ENV no formato do PATH mantém os dublês à frente do curl real.
+sed -i -e "/st_mode & 0o777/d" -e 's/stdin=escravo/stdin=mestre/' -e "s#'/dev/null/estado-invalido'#str(regras / 'estado-invalido')#" \
+  -e "s#'HOME': str(self.raiz), 'LC_ALL'#'BASH_ENV': '$linux/preludio.sh', **{k: os.environ[k] for k in ('SYSTEMROOT', 'TEMP')}, &#" \
+  -e "s#{self.bin}:{repo / \"bin/bin\"}:/usr/bin:/bin#{self.bin};{repo / \"bin/bin\"};{os.environ[\"PATH\"]}#" "$espelho/tests/escrita-externa.sh"
 # No preludio, python3 é uma função, que o env não enxerga.
 sed -i 's#"$(command -v python3)"#"$ORISON_LINUX/exec/python3"#' "$espelho"/tests/*.sh
 # Link simbólico pede o Modo de Desenvolvedor; para pasta, a junction faz o mesmo papel.
@@ -105,10 +130,10 @@ PY
 )"
     if [ -n "$motivo" ]; then esperadas=$((esperadas + 1)); echo "esperada no Windows: $nome ($motivo)"
     else inesperadas=$((inesperadas + 1)); echo "INESPERADA: $nome"; fi
-  done < <(for f; do sed -n 's/^FALHA  *//p' "$espelho/$f.saida"; done)
+  done < <(for f; do sed -nE -e 's/^FALHA +//p' -e 's/^(FAIL|ERROR): (test_[a-z0-9_]+) .*/\2/p' "$espelho/$f.saida"; done)
   # Código diferente de zero sem FALHA escrita, ou suíte sem placar, é a suíte interrompida no meio.
   for f; do
-    [[ $f == *.py ]] || grep -qE '^[0-9]+ passaram, [0-9]+ falharam$' "$espelho/$f.saida" || { echo "SEM PLACAR: $f"; resultado=REPROVOU; }
+    [[ $f == *.py ]] || grep -qE '^([0-9]+ passaram, [0-9]+ falharam|todos passaram)$' "$espelho/$f.saida" || { echo "SEM PLACAR: $f"; resultado=REPROVOU; }
   done
   [ "$inesperadas" -eq 0 ] && { [ "$rc" -eq 0 ] || [ "$esperadas" -gt 0 ]; } || resultado=REPROVOU
   echo "=== $suite: $resultado em $((SECONDS - inicio)) s ($esperadas esperada(s), $inesperadas inesperada(s))"

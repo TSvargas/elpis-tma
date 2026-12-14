@@ -9,3 +9,15 @@ transfer.sh | claude por caminho absoluto | a CLI abre pelo motor.py, que entreg
 transfer.sh | prompt cita dossiê | o prompt traz C:\..., que a CLI nativa abre, e a suíte espera /tmp/...
 arc.sh | marca de handoff em processo ancestral também vale | aqui a marca é a linha de comando do motor.py; testes/camada.py confere
 arc.sh | piece reservado cria cartão no founder/ do projeto do alvo | o caminho sai como C:\..., e a suíte espera /tmp/...
+motores.py | test_process_name_can_differ_from_engine_id | o painel orison-command-center lê /proc e desenha com curses, que não existem aqui
+motores.py | test_statusline_identifies_new_model_without_provider_regex | no Windows o próprio autor chama o occ-event pelo Python, com um argumento a mais
+escrita-externa.sh | test_12_servico_novo_so_com_politica | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_13_shims_repassam_fora_de_agente_e_recusam_todos_os_motores | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_14_shims_leitura_escrita_e_reservado | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_15_concessao_consumida_pelo_shim | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_16_shims_no_zsh_e_shell_herdado | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_17_shims_via_rtk | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_19_handoff_sem_shell_zsh_antepoe_shims | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_bws_shim_libera_metadados_e_bloqueia_reservado | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | test_ntn_shim_usa_lista_exata_em_sessao_de_agente | os atalhos que vigiam as CLIs são links simbólicos e não são instalados aqui; a trava cobre os conectores
+escrita-externa.sh | contratos da escrita externa (estado temporário e dublês) | é o resultado do conjunto; cada falha dele aparece pelo nome

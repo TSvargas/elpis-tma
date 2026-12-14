@@ -94,8 +94,24 @@ inicio = time.monotonic()
 decisao, durou = escrita('claude_ai_Gmail', 'create_draft'), time.monotonic() - inicio
 dono.kill()
 checa('escrita externa: trava ocupada pergunta antes do limite de 15 s do hook', decisao == 'ask' and durou < 12, (decisao, durou))
-r = rodar(CLONE / 'escrita-externa', 'autorizar', 'mcp.claude_ai_Gmail', 'send_message', entrada='', env=ambiente(CLAUDECODE='1'))
-checa('escrita externa: agente não consegue se autorizar', r.returncode == 3, r.stderr)
+
+# Só o usuário, num terminal, concede exceção. O console faz o papel do terminal, e a concessão fica em TEMP
+def autorizar(terminal=True, **marca):
+    agente = ('CLAUDE', 'CODEX_', 'GEMINI_', 'AGY_', 'ANTIGRAVITY_')
+    env = {k: v for k, v in ambiente().items() if not k.startswith(agente)} | marca
+    comando = [sys.executable, '-X', 'utf8', str(LANCADOR), '--comando', 'escrita-externa', 'autorizar', 'asaas', 'delete /customers/*']
+    with open('CONIN$', 'rb', buffering=0) as entrada, open('CONOUT$', 'wb', buffering=0) as tela:
+        console = {'stdin': entrada, 'stdout': tela, 'stderr': tela} if terminal else {'capture_output': True}
+        return subprocess.run(comando, env=env, timeout=60, **console).returncode
+
+
+marcas = ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CODEX_THREAD_ID', 'HANDOFF_PARENT', 'AGY_TESTE')
+checa('autorização: recusada sem terminal e em sessão de agente',
+      [autorizar(terminal=False), *(autorizar(**{m: '1'}) for m in marcas)] == [3] * (1 + len(marcas)))
+checa('autorização: aceita no terminal do usuário', autorizar() == 0)
+with concurrent.futures.ThreadPoolExecutor(6) as varios:
+    usos = sorted(varios.map(lambda i: rodar('--comando', 'escrita-externa', 'guarda', 'asaas', 'delete', f'/customers/{i}').returncode, range(6)))
+checa('autorização: um uso não serve a duas operações simultâneas', usos == [0, 3, 3, 3, 3, 3], usos)
 
 # ---------- estado depois da compactação, arc e piece ----------
 transcript = script('t.jsonl', '{"type":"system","subtype":"compact_boundary","timestamp":"2026-01-01T00:00:00Z"}\n' * 4)

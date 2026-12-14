@@ -1,0 +1,131 @@
+# WORKFLOW_CONTRACTS.yaml
+#
+# Regras comuns a todos os workflows Orison e contratos de handoff entre eles.
+# A implementação vive nos YAML de workflows/; em conflito, este documento prevalece.
+# Seções novas (fases canônicas, transições de status) entram quando houver
+# workflows reais que as exijam.
+
+version: v6
+
+# =============================================================================
+# RESOLUÇÃO DE AGENTES
+# =============================================================================
+
+agent_resolution:
+  # O agente declarado em `conductor` ou `steps[].agent` é um arquivo
+  # .claude/agents/{papel}.md. Não há fallback para outro motor.
+  source: ".claude/agents/{papel}.md"
+  rule: "O `name:` no frontmatter do agente corresponde ao valor declarado no workflow."
+
+# =============================================================================
+# ESTADO E RETOMADA
+# =============================================================================
+
+state:
+  # O condutor grava o estado depois de cada step concluído, para retomar de
+  # onde parou. Workflow que já tem registro de auditoria próprio (por exemplo,
+  # o arquivo de uma sessão de mudança) pode usá-lo como estado.
+  path: "workflows/.estado/{processo}.md"
+  records: "step concluído, saídas com caminho, gate conferido e data"
+  retry_on_write: "step que escreveu fora da Elpis nunca usa retry: reconcilia lendo o sistema antes"
+
+# =============================================================================
+# GATES GLOBAIS
+# =============================================================================
+
+quality_gates:
+  - id: define_clarity_gate
+    condition: "define.clarity_score >= 12"
+    on_fail: halt
+    message: "DEFINE com Clarity Score abaixo de 12/15. Revise o documento antes de executar o workflow."
+
+# =============================================================================
+# ANTI-PATTERNS
+# =============================================================================
+
+anti_patterns:
+  - id: AP-W-001
+    name: "Workflow sem DEFINE"
+    description: "Executar um workflow sem define_ref válido com Clarity Score >= 12/15."
+    severity: critical
+
+  - id: AP-W-002
+    name: "DEFINE copiado para o workflow"
+    description: "Duplicar seções do DEFINE no YAML. O DEFINE é a única fonte de problema, escopo e testes."
+    severity: high
+
+  - id: AP-W-003
+    name: "Skill invocada como step"
+    description: "Skills são carregadas pelo agente; o workflow só documenta a expectativa em skill_context."
+    severity: medium
+
+  - id: AP-W-004
+    name: "Handoff sem contrato"
+    description: "Workflow que entrega a outro sem declarar `handoffs` e o contrato correspondente abaixo."
+    severity: high
+
+  - id: AP-W-005
+    name: "Step sem gate"
+    description: "Step sem condição verificável de saída (`gate`) ou sem `on_fail`. O validador recusa."
+    severity: high
+
+# =============================================================================
+# HANDOFFS ENTRE WORKFLOWS
+# =============================================================================
+
+handoffs:
+  # Schema base de todo handoff: o output de um workflow vira a entrada de outro.
+  base_schema:
+    required:
+      - from_workflow: string     # id do workflow que entrega
+      - to_workflow: string       # id do workflow que recebe
+      - transferred_at: datetime
+      - transferred_by: string    # agente que executou o handoff
+      - status: string            # complete | partial | blocked
+    optional:
+      - context_summary: string   # o que foi feito no workflow de origem
+      - open_items: array         # pendências que o workflow de destino assume
+      - blockers: array           # impedimentos ativos, se status = blocked
+
+  contracts:
+    - id: HC-ABSTRAIR-CRIAR
+      from_workflow: abstrair-cli
+      to_workflow: criar-capacidade
+      when: "ficha aprovada pelo Nobel; inventário e mapa funcional disponíveis"
+      receiving_agent: arquiteto-ativos
+      delivers:
+        required: [ficha-aprovada, mapa-funcional, classificacao-completa, dossie-temporario, fontes-e-limites, matriz-de-planos, parecer-economico]
+      artifact: "artefatos/temporarios/<id>/anotacoes/ficha.md"
+      gate:
+        condition: "a versão aprovada inclui as unidades técnicas de criar-capacidade, com destino e critério ou descarte motivado"
+        on_fail: "return_to:classificar"
+      return_to: "abstrair-cli:credenciar"
+      returns: [ativos-duraveis, registro, evidencias-de-validacao]
+      return_gate: "criar-capacidade:conferir-entrega passou para a mesma ficha e o registro contém o recibo por unidade"
+      retention: "origem preservada até retorno aceito; encerrar-abstracao-cli limpa depois"
+
+  # Exemplo — closing → faturamento:
+  #
+  # - id: HC-001
+  #   from_workflow: closing
+  #   to_workflow: faturamento
+  #   when: "proposta_aceita == true AND condicoes_pagamento_confirmadas == true"
+  #   receiving_agent: "{agente}"
+  #   delivers:
+  #     required:
+  #       - cliente_id: string
+  #       - razao_social: string
+  #       - cnpj: string
+  #       - email_financeiro: string
+  #       - valor_contratado: number
+  #       - modelo_cobranca: string         # mensal | trimestral | anual | projeto
+  #       - data_primeiro_vencimento: date
+  #       - servico_descricao: string
+  #     optional:
+  #       - valor_setup: number
+  #       - desconto_aplicado: number
+  #       - notas_comerciais: string
+  #   artifact: "artefatos/ativos/handoffs/closing-{cliente_id}.yaml"
+  #   gate:
+  #     condition: "campos required preenchidos AND cnpj válido AND data_primeiro_vencimento >= hoje"
+  #     on_fail: return_to:closing

@@ -1,0 +1,1386 @@
+# INTEGRATION_CONTRACTS.yaml
+#
+# Registro das integrações (MCP, CLI, API) que os ativos da Elpis podem chamar.
+# Tasks declaram `integrations: [{id}]`; scripts/engenharia/validar-ativos.py
+# confere que o
+# id existe e que as tools citadas no corpo da task estão declaradas.
+# As sete peças de uma integração estão em artefatos/diretriz-de-criacao.md.
+#
+# Declarar uma integração não a instala nem concede autoridade. A ativação vive
+# na config do runtime; a barreira, nas permissões e hooks; a autoridade, no
+# campo `authority` e na decisão do Nobel. Segredo só por nome de variável.
+#
+# Credential ceiling (DC-GA-098, DR-05; decisão do Nobel em 21-10-2026): o scope
+# da credencial usada pela integração é menor ou igual à authority delegada,
+# em todo uso, inclusive leitura. O validador exige `ceiling` e, com DENTRO ou
+# VIOLADO, `ceiling_evidence`; recusa task que declare ou use integração com
+# ceiling VIOLADO, recusa uso detectado no corpo sem declaração e avisa com
+# PENDENTE. Uso detectado: prefixo MCP em qualquer lugar; CLI em código inline
+# ou em bloco de código. A avaliação da evidência é humana. A comparação
+# segue `tasks/engenharia/ontologia/testar-authority.md`; enforcement além do
+# contract lógico é handoff da DR-13.
+#
+# Decisão 2A do Nobel (19-11-2026): em conta própria da Orison, a delegação
+# registrada é no nível da conta. Credencial de conta inteira pode ficar
+# DENTRO com essa delegação e a seção do guarda escrita-externa do binding
+# registrada, ativa e testada. O guarda exige concessão do Nobel por uso para
+# gasto, envio a terceiros, publicação, exclusão, produção, efeito
+# irreversível, identidade e billing. Conta de cliente segue sua delegação
+# comprovada e o alcance mínimo da credencial.
+#
+# External Binding (DC-GA-120, DR-06; decisão do Nobel em 24-10-2026): cada
+# entrada é um binding. Endpoint, credencial, mapping e external contract são
+# dele, mesmo quando o servidor MCP ou o wrapper de CLI é compartilhado. O
+# validador exige `system_owner`, `binding_steward` e `ownership_evidence` em
+# toda entrada, sem default: o stewardship da Orison por default (DC-GA-119)
+# vale para a representação customer-specific, não para todo binding. O
+# validador confere presença; não prova ownership. A classificação do binding
+# segue `tasks/engenharia/ciclo-de-vida/classificar-artifact.md`.
+
+version: v13
+
+# Formato por integração:
+#
+# - id: {sistema}-{conta}          # kebab-case; o que as tasks declaram
+#   name: Nome legível
+#   transport: mcp | cli | api
+#   tool_prefix: "mcp__{servidor}__"   # mcp: prefixo das tools; cli: binário; api: URL base
+#   runtime: [claude]                # onde existe: claude, codex
+#   identity: "conta operada e credencial por nome (ex.: ASAAS_API_KEY via secret-run)"
+#   scope: "recursos que podem ser tocados; o resto é fora do escopo"
+#   authority: "quem aprova escrita e como (ex.: Nobel, confirmação na sessão)"
+#   barrier: "onde a escrita é contida (permissões do runtime, hook, escopo do wrapper)"
+#   ceiling: DENTRO | VIOLADO | PENDENTE   # credencial × authority delegada (DC-GA-098)
+#   ceiling_evidence: "como se sabe: scope da credencial e delegação comparados"
+#   system_owner: "quem possui o sistema externo e o contract (ex.: o fornecedor, na conta da Orison)"
+#   binding_steward: "quem mantém o binding e absorve incompatibilidade e external change"
+#   ownership_evidence: "como se sabe: contrato, painel da conta, decisão registrada"
+#   validation: tasks/validar-conexao-{id}.md
+#   kb_domain: {plataforma}          # domínio de KB da plataforma em kb/_index.yaml
+#   validated: AAAA-MM-DD            # data da última validação de conexão
+
+integrations:
+- id: github-conta
+  name: GitHub — versionamento da conta própria
+  transport: cli
+  tool_prefix: gh
+  runtime: [claude, codex]
+  identity: >-
+    Sessão do gh no chaveiro do sistema, aberta pelo Nobel na conta orisoncorp;
+    auth status em 21-11-2026 com escopos gist, read:org, repo e workflow. Sem
+    item no cofre; o shim remove tokens, host, repositório e debug do ambiente.
+  scope: >-
+    Repositórios da conta orisoncorp (Elpis, dotfiles e Palantir privados;
+    designSystem público em 21-11-2026). Escrita remota só no repositório da
+    pasta atual e projetos do próprio usuário. Repositório de cliente exige
+    delegação registrada do cliente.
+  authority: >-
+    Decisão 2A de 19-11-2026 (conta própria, delegação no nível da conta) e
+    decisões 1, 2A e 3A de 21-11-2026; concessão do Nobel por operação
+    reservada. O push continua com o Nobel.
+  barrier: >-
+    Shim ~/bin/escrita-externa-cli/gh antes de /usr/bin/gh no PATH, seção [gh]
+    do escrita.toml com profundidade 3 (66 leitura, 52 escrita, 58 reservado,
+    gerada da ajuda 2.105.0; dotfiles 9f82d29 e 74f0b57), --head obrigatório
+    no pr create e --repo só nas leituras. Testado em 21-11-2026:
+    tests/escrita-externa.sh OK e, na sessão de agente, merge, auth token, api,
+    repo delete, issue com --repo e pr create sem --head devolveram 3 sem
+    chamar o gh; leitura passou.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    A sessão alcança os repositórios da conta e a delegação 2A é a conta
+    inteira, com o reservado barrado pelo guarda testado; repositório de
+    cliente fica fora até a delegação do cliente.
+  system_owner: GitHub opera a plataforma; Orison, pelo Nobel, é titular da conta.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Nobel declarou em 21-11-2026 que o gh está autenticado na estação dele;
+    auth status devolveu a conta orisoncorp no chaveiro e repo list, os quatro
+    repositórios da conta, no mesmo dia.
+  validation: tasks/engenharia/versionamento/validar-conexao-versionamento.md
+  kb_domain: versionamento
+  validated: 2026-11-21
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#github
+  observed-cli-version: 2.105.0
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+- id: hostinger-conta
+  name: Hostinger — infraestrutura da conta própria
+  transport: cli
+  tool_prefix: hostinger
+  runtime: [claude, codex]
+  identity: >-
+    Sessão OAuth local aberta pelo Nobel (hostinger auth login); auth status em
+    21-11-2026: OAuth válido e nenhum token de API. Sem item no cofre; o shim
+    remove HOSTINGER_API_TOKEN para manter essa identidade.
+  scope: >-
+    Conta inteira: domínio orison.com.br, DNS, administração de e-mail e billing
+    em leitura; VPS e hospedagem quando contratadas. As 12 escritas reversíveis
+    da ficha passam sem concessão; o resto exige concessão do Nobel por uso.
+  authority: >-
+    Decisão 2A de 19-11-2026 (conta própria, delegação no nível da conta) e
+    decisões 1B, 2A e 3A de 21-11-2026. Compra, renovação, pagamento, DNS e
+    demais reservados exigem concessão do Nobel por uso.
+  barrier: >-
+    Shim ~/bin/escrita-externa-cli/hostinger antes da CLI no PATH, seção
+    [hostinger] do escrita.toml com profundidade 3 (118 leitura, 12 escrita,
+    177 reservado, gerada da ajuda 5.3.0) e limpar-env do token. Testado em
+    21-11-2026: tests/escrita-externa.sh com 24 testes OK e, na sessão de
+    agente, reservado, operação desconhecida, --dry-run e EPP devolveram 3 sem
+    chamar a CLI; leitura passou.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    A sessão alcança a conta inteira e a delegação 2A é a conta inteira, com o
+    reservado barrado pelo guarda testado. O token da Hostinger herda todas as
+    permissões do usuário, então não há credencial mais estreita a usar.
+  system_owner: Hostinger opera a API; Orison, pelo Nobel, é titular da conta.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Nobel declarou a titularidade em 21-11-2026 ("o domínio que comprei"); a
+    leitura de 21-11-2026 devolveu orison.com.br ativo até 16-11-2027 e as
+    assinaturas Starter Business Email e domínio .com.br.
+  validation: tasks/engenharia/infraestrutura/validar-conexao-infraestrutura.md
+  kb_domain: infraestrutura
+  validated: 2026-11-21
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#hostinger
+  observed-cli-version: 5.3.0
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+- id: cloudflare-conta
+  name: Cloudflare — borda da conta própria
+  transport: cli
+  tool_prefix: cf
+  runtime: [claude, codex]
+  identity: >-
+    Sessão OAuth local da cf aberta pelo Nobel; auth whoami em 21-11-2026:
+    autenticada, token válido. Sem item no cofre; o shim remove token, chave,
+    e-mail e account id do ambiente, e --profile cai em reservado.
+  scope: >-
+    Conta própria: DNS, Tunnel, Access, Pages, Workers e R2. Zona orison.com.br
+    ativa desde 21-11-2026, pela migração da decisão 1A; nenhum túnel. Sem
+    concessão, só leitura e as escritas locais init, build e dev.
+  authority: >-
+    Decisão 2A de 19-11-2026 (conta própria, delegação no nível da conta) e
+    decisões 1A, 2A, 3A e 4A de 21-11-2026; concessão do Nobel por operação
+    reservada, inclusive cada passo da migração do DNS.
+  barrier: >-
+    Shim ~/bin/escrita-externa-cli/cf antes da cf no PATH, seção [cf] do
+    escrita.toml com profundidade 5 (264 leituras, 3 escritas locais, resto
+    reservado por família; dotfiles 2eb9af4). Sete leituras de seis palavras
+    ficam barradas pelo prefixo reservado. Testado em 21-11-2026:
+    tests/escrita-externa.sh OK e, na sessão de agente, deploy, zones create,
+    dns records create, auth login e --profile devolveram 3 sem chamar a cf;
+    leitura passou.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    A sessão alcança a conta inteira e a delegação 2A é a conta inteira, com o
+    reservado barrado pelo guarda testado. Token por zona e permissão fica
+    como endurecimento futuro.
+  system_owner: Cloudflare opera a plataforma; Orison, pelo Nobel, é titular da conta.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Nobel declarou em 21-11-2026 que a cf está autenticada na estação dele;
+    user get devolveu a conta ativa, sem suspensão, no mesmo dia.
+  validation: tasks/engenharia/infraestrutura/validar-conexao-infraestrutura.md
+  kb_domain: infraestrutura
+  validated: 2026-11-21
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#cloudflare
+  observed-cli-version: 1.0.0-beta.26
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+- id: vercel-deployment
+  name: Vercel — adaptador de deployment
+  transport: cli
+  tool_prefix: vercel
+  runtime:
+  - claude
+  - codex
+  identity: >-
+    Sessão local da CLI (vercel login), conta orisoncorp, conferida por vercel
+    whoami em 21-11-2026; sem token no cofre, por decisão do Nobel no mesmo
+    dia. Chamadas passam pelo guarda escrita-externa-cli.
+  scope: >-
+    Conta orisoncorp, equipe orison-s-projects, com um projeto (design-system)
+    em 21-11-2026. Preview e consultas; produção, domínio, DNS, env e remoção
+    reservados. O plano Hobby não admite uso comercial: deploy para cliente
+    exige plano elegível.
+  authority: >-
+    Decisão 2A de 19-11-2026 (conta própria, delegação no nível da conta) e
+    decisão do Nobel de 21-11-2026 pela sessão local; concessão por uso no
+    reservado.
+  barrier: >-
+    Shim ~/bin/escrita-externa-cli/vercel antes da CLI no PATH, seção [vercel]
+    do escrita.toml com efeitos de produção, vínculo, segredo e gasto e
+    projeto obrigatório no deploy. Testado em 21-11-2026:
+    tests/escrita-externa.sh com 24 testes OK e, na sessão de agente,
+    deploy --prod, env pull e operação desconhecida devolveram 3; leitura
+    passou.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    A sessão alcança a conta inteira e a delegação 2A é a conta inteira, com o
+    reservado barrado pelo guarda testado.
+  system_owner: Vercel opera a plataforma; Orison, pelo Nobel, é titular da conta.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Nobel declarou em 21-11-2026 que a CLI está autenticada na estação dele;
+    whoami devolveu orisoncorp (nome Orison) no mesmo dia.
+  validation: tasks/engenharia/deployment/validar-conexao-deploy.md
+  kb_domain: deployment
+  validated: 2026-11-21
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#vercel
+  observed-cli-version: 65.12.1
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+- id: netlify-deployment
+  name: Netlify — adaptador de deployment
+  transport: cli
+  tool_prefix: netlify
+  runtime:
+  - claude
+  - codex
+  identity: >-
+    Sessão local da CLI (netlify login), conta Orison AI, conferida por netlify
+    status em 21-11-2026; sem token no cofre, por decisão do Nobel no mesmo
+    dia. Chamadas passam pelo guarda escrita-externa-cli.
+  scope: >-
+    Conta Orison AI, equipe Orison, sem sites em 21-11-2026. Draft e
+    consultas; produção, criação de site, env, api e vínculo reservados.
+  authority: >-
+    Decisão 2A de 19-11-2026 (conta própria, delegação no nível da conta) e
+    decisão do Nobel de 21-11-2026 pela sessão local; concessão por uso no
+    reservado.
+  barrier: >-
+    Shim ~/bin/escrita-externa-cli/netlify antes da CLI no PATH, seção
+    [netlify] do escrita.toml com efeitos de produção, vínculo, segredo e
+    gasto e site obrigatório no deploy. Testado em 21-11-2026:
+    tests/escrita-externa.sh com 24 testes OK e, na sessão de agente,
+    deploy --prod e api devolveram 3; leitura passou.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    A sessão alcança a conta inteira e a delegação 2A é a conta inteira, com o
+    reservado barrado pelo guarda testado.
+  system_owner: Netlify opera a plataforma; Orison, pelo Nobel, é titular da conta.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Nobel declarou em 21-11-2026 que a CLI está autenticada na estação dele;
+    netlify status devolveu a conta Orison AI e a equipe Orison no mesmo dia.
+  validation: tasks/engenharia/deployment/validar-conexao-deploy.md
+  kb_domain: deployment
+  validated: 2026-11-21
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#netlify
+  observed-cli-version: 27.16.2
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+
+- id: supabase-deployment
+  name: Supabase — projeto Orison
+  transport: api
+  tool_prefix: supabase-deployment.py
+  runtime: [claude]
+  identity: >-
+    PAT granular emitido pelo Nobel em 01-12-2026, no Secrets Manager (área
+    engenharia), principal pat:supabase-orison-leitura, item
+    supabase-orison-leitura, variável SUPABASE_ORISON_READ_PAT, injetada por
+    secret-run só no consumidor do adaptador, depois do guarda e do atestado.
+    A sessão nativa e a CLI autenticada não integram este caminho.
+  capabilities: >-
+    scripts/engenharia/supabase-deployment.py admite somente consultar-projeto,
+    GET https://api.supabase.com/v1/projects/{ref}, com projeção de ref,
+    organization_slug, name, region e status. Projeto pausado é relatado sem
+    restauração. Nenhuma rota de escrita ou consulta genérica nesta V1.
+  scope: >-
+    READ no único projeto próprio Orison atestado pelo Nobel, declarado em
+    us-east-1 e Free; ref nljddpkknribjnkmwbre e organization_slug
+    ysyiqekenlyhzjqphsox atestados pelo Nobel em 01-12-2026.
+    Permissão Project Settings (Read), código project_admin_read, limitada
+    ao projeto. Sem inventário amplo, SQL, dados, chaves ou administração.
+  authority: >-
+    Decisão 2A de 19-11-2026 para conta própria e ficha aprovada pelo Nobel
+    em 01-12-2026, rodada abstrair-cli-supabase-261123: leitura por HTTPS
+    direto, projeto existente e MANTER Free. Pausar, retomar e demais escritas
+    seguem reservados por concessão por operação. Construção não ativa conta.
+  barrier: >-
+    Guarda [supabase-deployment] por operação, antes de secret-run e após
+    validar entrada; atestado protegido fixa ref, organization_slug,
+    principal e item. Atestado em /etc/orison/supabase-deployment.toml,
+    dono root, sem symlink ou escrita por grupo/outros, inclusive nos pais.
+    HTTPSConnection em host/porta fixos, GET único, TLS padrão, timeout,
+    limite de corpo e recusa de todo 3xx antes do corpo, sem seguir Location.
+    Consumidor limpa ambiente e projeta somente os campos admitidos.
+    Guarda no escrita.toml (dotfiles 6017eca) e atestado root instalados em
+    01-12-2026. Isolamento do Execution Principal dispensado pela decisão 1A
+    do Nobel (01-12-2026), como na caixa comercial: o agente alcança
+    secret-run, e o PAT só lê um projeto.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    PAT de leitura de um projeto, dentro da delegação 2A e da ficha 5B; o
+    guarda só libera consultar-projeto e o atestado root fixa o alvo.
+    Exceção de isolamento 1A de 01-12-2026. Leitura real validada na mesma
+    data; o alcance do PAT segue a declaração do Nobel na emissão.
+  validated: '2026-12-01'
+  system_owner: Supabase opera a plataforma; titularidade da Orison a atestar pelo Nobel.
+  binding_steward: Orison, por arquiteto-ativos. Operação pelo operador-deploy.
+  ownership_evidence: >-
+    Projeto Orison próprio, Free, escolhido na ficha de 01-12-2026. A leitura
+    de 01-12-2026 confirmou nome Orison, us-east-1 e ACTIVE_HEALTHY, com ref
+    e organization_slug iguais ao atestado.
+  validation: tasks/engenharia/deployment/validar-conexao-deploy.md
+  kb_domain: deployment
+  api-version: Management API v1; recorte CLI v2.107.0, sem execução autenticada.
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#supabase
+  connection-check:
+    result: VALIDADA
+    date: '2026-12-01'
+    identity: projeto Orison, ref e organization_slug iguais ao atestado, us-east-1, ACTIVE_HEALTHY
+    method: supabase-deployment.py consultar-projeto, com guarda, atestado e secret-run internos; saída projetada
+    receipt-sha256: 2e29d0f005add8ff5103ac50c09cbbe5764397f36a86eefe02395945e45d1152
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: External/System Owner
+
+- id: testsprite-orison
+  name: TestSprite — testes de aplicações próprias
+  transport: api
+  tool_prefix: testes-aplicacoes.py
+  runtime: [claude]
+  identity: >-
+    Proposta: chave dedicada ao workspace próprio, item TestSprite Orison —
+    leitura de testes, variável TESTSPRITE_API_KEY por secret-run, somente
+    read:me, read:projects e read:tests. Vínculo workspace-key:{key_id},
+    usuário, titularidade, role, emissão reduzida e validade a atestar pelo
+    Nobel em credenciar. Sem perfil ou sessão nativa da CLI.
+  capabilities: >-
+    scripts/engenharia/testes-aplicacoes.py admite identificar-workspace,
+    listar-projetos e listar-testes. Três GETs na fachada /api/cli/v1 em
+    api.testsprite.com:443, projeção mínima de IDs e escopos. Sem upload,
+    geração, execução paga, reteste, túnel, CI, billing ou escrita na V1.
+  scope: >-
+    Metadados do workspace próprio e único projeto sintético atestado pelo
+    Nobel. Projetos fora do atestado não saem na projeção; testes precisam
+    provar projectId. Sem conteúdo, código, resultados ou downloads.
+    Aplicação de cliente exige DPA antes, contrato e delegação próprios;
+    conta de cliente fica fora deste binding.
+  authority: >-
+    Decisão 2A de 19-11-2026 e ficha aprovada em 01-12-2026, rodada
+    abstrair-cli-testsprite-261123: respostas 1A, 2A e 3A, HTTPS direto,
+    chave dedicada reduzida, workspace próprio, projeto sintético, metadados.
+    Identificar-workspace é reservado por concessão do Nobel por uso;
+    listagens são leituras após ativação. Consultar-uso continua reservado
+    sem rota. Chave ampla exige nova decisão. Construção não ativa a conta.
+  barrier: >-
+    Guarda [testsprite-orison] antes de secret-run e após entrada fechada.
+    Atestado proposto /etc/orison/engenharia/testsprite-orison.toml fixa host,
+    runtime, principal, item e IDs de chave, usuário, workspace e projeto;
+    arquivo e pais root, sem symlink nem escrita por grupo/outros.
+    HTTPSConnection, TLS padrão, GETs fixos, sem proxy, opções livres ou
+    redirecionamento. Todo 3xx falha antes do corpo; 429 preserva Retry-After
+    seguro, sem retry. Corpo até 64 KiB e no máximo dez páginas de cem itens.
+    Consumidor limpa overrides e projeta só IDs e escopos; ausência de vínculo
+    ou lista vazia fica inconclusiva. Guarda, atestado e consumidor protegido
+    não foram instalados na construção. Ativar deve provar separação do
+    principal e ausência de contorno por binário, REST, MCP, perfil, cofre,
+    environment e secret-run direto. Não herda exceções Resend/Hostinger.
+  ceiling: PENDENTE
+  ceiling_evidence: >-
+    Só testes offline com transporte falso. Faltam emissão mínima,
+    titularidade, host e projeto atestados, prova de guarda e isolamento,
+    entitlement e três leituras reais autorizadas. HTTP 200 sem org.id,
+    orgId ou projectId observáveis não prova vínculo. Chave ampla não atende
+    a decisão 2A desta ficha; manter pendente até decisão específica.
+  validated: null
+  system_owner: TestSprite opera o serviço; workspace próprio Orison a atestar pelo Nobel.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Mapa declara workspace próprio, Nobel owner e doctor histórico de
+    21-11-2026; ficha escolhida em 01-12-2026. Titularidade, principal e
+    projeto sintético reais permanecem PENDENTES em credenciar e ativar.
+  validation: tasks/engenharia/seguranca/validar-conexao-testes-aplicacoes.md
+  kb_domain: seguranca
+  api-version: Fachada /api/cli/v1; contrato estático da CLI 0.16.0, sem leitura real.
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#testsprite
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: External/System Owner
+
+- id: apollo-outbound
+  name: Apollo — adaptador de outbound (operacional)
+  transport: cli
+  tool_prefix: apollo
+  runtime:
+  - claude
+  - codex
+  identity: Conta Orison no plano Free; OAuth feito e reconfirmado pelo Nobel em
+    19-11-2026, gerenciado pela CLI sem inspeção de token.
+  scope: 'Prospecção da conta própria Orison: identidade e uso, busca de pessoas
+    sem crédito; enriquecimento, busca paga, envio e sequência só com concessão.'
+  authority: Decisão 2A do Nobel (19-11-2026) delega a conta própria no nível da
+    conta; gasto de crédito, envio e exclusão exigem concessão por uso no guarda.
+  barrier: 'Shim ~/bin/escrita-externa-cli/apollo e seção [apollo] de escrita.toml
+    (dotfiles 076b71b): consulta sem crédito passa; cadastro reversível e rascunho
+    registram; busca paga, enriquecimento, envio e alteração de sequência exigem
+    concessão. Suite escrita-externa aprovada; rota resolvida pelo shim em sessão
+    de agente.'
+  ceiling: DENTRO
+  ceiling_evidence: 'O OAuth alcança a conta inteira e a delegação 2A é a conta inteira,
+    com o reservado barrado pelo guarda; pela comparação de testar-authority, alcance
+    igual à delegação.'
+  system_owner: Apollo fornecedor; conta própria da Orison operada pelo Nobel.
+  binding_steward: Orison; arquiteto-ativos mantém o binding e absorve mudança externa.
+  ownership_evidence: Nobel declarou titularidade e sessão ativa em 19-11-2026; whoami
+    confirmou a conta Orison.
+  validation: tasks/comercial/outbound/validar-conexao-outbound.md
+  kb_domain: outbound
+  validated: '2026-11-19'
+  observed-cli-version: 2.1.0
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#apollo
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-19'
+    identity: conta Orison (auth whoami)
+    credits: 75 créditos de lead restantes e 0 usados; ciclo de 14-11-2026 a 14-12-2026
+    people-search-rate-limit: 50/min, 200/h e 600/dia, coerente com o Free
+    people-search: '403 API_INACCESSIBLE em 01-12-2026: o endpoint mixed_people/api_search
+      fica fora do Free. Fora da cadeia até necessidade ou upgrade (Nobel, 01-12-2026).
+      CLI 2.2.0 instalada desde 23-11-2026; família agent barrada pelo guarda.'
+    method: CLI pelo shim em sessão de agente; saída projetada, sem payload bruto.
+
+- id: receita-cnpj-publico
+  name: Receita CNPJ e BrasilAPI — fontes públicas de cadastro
+  transport: api
+  tool_prefix: https://arquivos.receitafederal.gov.br/public.php/dav/
+  runtime: [claude, codex]
+  identity: Leitor de publicação e de API públicas, sem credencial ou conta.
+  scope: >-
+    Competência mensal de dados abertos da Receita, busca cadastral local e
+    consulta por um CNPJ da shortlist. A via fresca usa somente o endpoint
+    https://brasilapi.com.br/api/cnpj/v1/ com um CNPJ por requisição.
+  authority: >-
+    Decisão do Nobel em 20-11-2026 para inteligência comercial B2B e quadro
+    proprietário. Nobel autoriza a atualização local ou sua rotina.
+  barrier: >-
+    cnpj.py fixa fontes e operações, publica por troca atômica após validação,
+    limita o fresco a um CNPJ e mantém o quadro fora da busca e de exportação
+    de pessoas em lote. Preserva CPF de sócio somente já mascarado.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Leitura pública sem credencial. Captura de 20-11-2026 obteve índice WebDAV
+    HTTP 207, dois ZIPs de domínio e BrasilAPI HTTP 200 por CNPJ. Alcance
+    público usado apenas para o recorte da decisão. Carga integral da
+    competência 2026-11 publicada em 20-11-2026: 14.722.110 estabelecimentos,
+    13.384.176 empresas, 14.798.170 sócios, nenhum estabelecimento sem
+    empresa, SQLite de 8,6 GB.
+  validated: '2026-11-20'
+  system_owner: Receita Federal mantém a publicação; BrasilAPI mantém a API pública.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Compartilhamento do host oficial da Receita, OpenAPI pública da BrasilAPI
+    e decisão de adoção do Nobel em 20-11-2026.
+  validation: tasks/comercial/outbound/atualizar-base-cnpj.md
+  kb_domain: outbound
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#receita-cnpj
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    method: >-
+      Carga integral por cnpj.py atualizar (resultado ATUALIZADA) e consultas
+      de amostra na base local: buscar por CNAE, município e UF, buscar por
+      nome e consultar um CNPJ com quadro de sócios, cada uma em menos de 1 s.
+      A via fresca da BrasilAPI ficou validada na captura.
+
+- id: google-maps-places
+  name: Google Places API (New) — localização comercial (pendente)
+  transport: api
+  tool_prefix: https://places.googleapis.com/v1
+  runtime: [claude, codex]
+  identity: >-
+    Projeto GCP dedicado da Orison. GOOGLE_MAPS_API_KEY prevista no bws
+    comercial-campo via secret-run. Chave e titularidade a conferir.
+  scope: >-
+    Text Search e Place Details para conferência de conta identificada, com
+    limites por SKU. Somente place_id confirmado pode seguir ao binding do CRM.
+  authority: >-
+    Decisão do Nobel em 20-11-2026 para projeto dedicado, faturamento e quotas
+    dentro das franquias. Uso operacional após ativação. Enterprise exige
+    concessão por uso. Projeto, credencial, administração e faturamento são do Nobel.
+  barrier: >-
+    locais.py fixa host, operações e máscaras, reserva por SKU e mês antes
+    do envio e bloqueia SKUs tarifáveis sem limite de uso agregado. O guarda
+    local não substitui as restrições e quotas do console GCP.
+  ceiling: PENDENTE
+  ceiling_evidence: >-
+    Titularidade, vínculo de faturamento, restrição à Places API (New), quotas
+    do projeto, lote de evidência do guarda e leitura real a conferir na ativação.
+  system_owner: Google, fornecedor. Projeto próprio da Orison decidido, a provisionar.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Decisão de 20-11-2026 para projeto dedicado; evidência de criação e
+    titularidade ainda pendente.
+  validation: tasks/comercial/outbound/validar-conexao-places.md
+  kb_domain: outbound
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#google-maps
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: PENDENTE
+
+- id: asaas-controladoria
+  name: Asaas — financeiro e NFS-e
+  transport: api
+  tool_prefix: api.asaas.com/v3
+  runtime: [claude, codex]
+  identity: >-
+    Chaves dedicadas ASAAS_LEITURA_API_KEY, ASAAS_COBRANCA_API_KEY e
+    ASAAS_FISCAL_API_KEY via secret-run no bws controladoria. A chave ampla
+    legada (ASAAS_API_KEY no Password Manager) sai depois da ativação.
+  capabilities: >-
+    PAYMENT, SUBSCRIPTION, INVOICE e FINANCIAL_TRANSACTION em READ na chave de
+    leitura; PAYMENT e SUBSCRIPTION em READ_WRITE na de cobrança, sem estorno, e
+    INVOICE em READ_WRITE na fiscal. Chaves criadas pelo Nobel no painel com
+    essas permissões em 20-11-2026.
+  scope: >-
+    Conta própria da Orison. Consultas de cobrança, assinatura, saldo, extrato e
+    NFS-e. Cobrança, recorrência e NFS-e sob concessão. Cliente já cadastrado.
+    Estorno, transferências e cadastro pelo Nobel no painel.
+  authority: >-
+    Decisão 2A de 19-11-2026 e ficha aprovada em 20-11-2026. Leitura após
+    ativação e concessão exata por mutação. Titularidade e administração com Nobel.
+  barrier: >-
+    scripts/controladoria/asaas.py fixa produção, operação e chaves. Seção
+    [asaas-controladoria] do guarda consome a concessão vinculada ao manifesto
+    antes de injetar credenciais. Diário local, leitura de volta e reconciliação.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    asaas.py validar em 20-11-2026: LEITURA_VALIDADA nas 5 rotas de leitura com
+    ASAAS_LEITURA_API_KEY. As chaves de cobrança e fiscal autenticaram só com
+    GET (/payments e /invoices, HTTP 200). Cada chave cobre uma família, igual
+    à delegação 2A da conta própria; mutações só com concessão por uso. O
+    wrapper humano lê em produção e recusa escrita.
+  validated: '2026-11-20'
+  system_owner: Asaas, fornecedor. Conta própria da Orison operada pelo Nobel.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: Nobel criou as três chaves na conta própria e gravou-as
+    no bws controladoria em 20-11-2026.
+  validation: tasks/controladoria/financeiro/validar-conexao-financeiro.md
+  kb_domain: financeiro
+  api-version: 'v3'
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#asaas
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    writes: 'NÃO TESTADAS ao vivo: a primeira cobrança ou nota real usa concessão;
+      manifesto, leitura de volta e reconciliação cobertos pelos testes offline.'
+    method: python3 scripts/controladoria/asaas.py validar, com a chave injetada
+      pelo próprio adaptador; saída só com resultado e número de rotas.
+
+- id: autentique-contratos
+  name: Autentique — assinatura eletrônica
+  transport: api
+  tool_prefix: api.autentique.com.br/v2/graphql
+  runtime: [claude, codex]
+  identity: >-
+    AUTENTIQUE_API_KEY via secret-run no bws controladoria. Token do usuário
+    da conta própria (principal e organização fixados em controladoria.toml),
+    com a pasta Contratos Orison como alvo.
+  capabilities: >-
+    Leitura, envio de PDF por e-mail, reenvio de uma assinatura e bloqueio de
+    novas assinaturas. Token pessoal segue os grants do membro, a comprovar.
+  scope: Documentos de contratação da Orison na organização e pasta aprovadas.
+  authority: >-
+    Decisão 2A de 19-11-2026 e ficha aprovada em 20-11-2026. Leitura após
+    ativação. Envio, reenvio e cancelamento exigem concessão por uso.
+  barrier: >-
+    scripts/controladoria/autentique.py usa queries fixas, comprova identidade
+    e pertença à pasta e exige concessão exata antes da injeção. Teto local de
+    10 criações mensais incluindo limite de uso externo informado pelo Nobel.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    autentique.py listar-documentos em 20-11-2026: identidade conferida
+    (principal e organização iguais aos fixados) e pasta Contratos Orison
+    acessível, vazia; contador do Free em 0 de 10 no mês. O token alcança a
+    conta inteira do usuário, igual à delegação 2A da conta própria; o
+    adaptador não tem rota de assinatura, exclusão ou gestão, e envio,
+    reenvio e cancelamento exigem concessão por uso.
+  validated: '2026-11-20'
+  system_owner: Autentique, fornecedor. Conta própria da Orison operada pelo Nobel.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: Nobel gerou o token na conta própria, gravou-o no bws
+    controladoria e criou a pasta Contratos Orison em 20-11-2026.
+  validation: tasks/controladoria/contratos/validar-conexao-contratos.md
+  kb_domain: contratos
+  api-version: 'v2'
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#autentique
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    writes: 'NÃO TESTADAS ao vivo: o primeiro contrato real usa concessão e a
+      cota do Free; manifesto, contador e reconciliação cobertos offline.'
+    method: python3 scripts/controladoria/autentique.py listar-documentos e uso;
+      saída só com ids, resultado e contagem.
+
+- id: receita-rtc-publico
+  name: Receita Federal RTC — base normativa e cálculo de CBS e IBS
+  transport: cli
+  tool_prefix: python3 scripts/controladoria/rtc.py
+  runtime: [claude, codex]
+  identity: >-
+    Leitor anônimo dos scripts SQL públicos (MIT) da Receita Federal e executor
+    SQLite local, sem conta ou credencial.
+  scope: >-
+    Base normativa SQLite da Reforma Tributária do Consumo (B0001 a V0073,
+    beforeMigrate.sql e afterMigrate.sql), enquadramento LC 116, NBS 2.0, CST, cClassTrib e cIndOp e
+    simulação determinística de Base de Cálculo Unificada, CBS e IBS na NFS-e
+    (Regime Regular e Simples Nacional).
+  authority: >-
+    Decisões 1A e 1B do Nobel em 23-11-2026 para enquadramento e simulação
+    fiscal em controladoria/fiscal na conta própria. Decisão 2A mantém veto como
+    evidência fiscal até reconferência e liberação pelo Nobel.
+  barrier: >-
+    rtc.py restringe o download ao repositório oficial, tag 1.7.2, commit
+    39363aa84103c6d58f7e8e76acb2f592691ec382, e verifica SHA-256 do tarball
+    4d7cc4c5c81c747adefd35d13f2c158f629ec757030da84f6e2870938c9f6954
+    antes de executar SQL. Confere manifesto SQL, 75 arquivos, sequência e
+    callbacks; limites de 8 MiB comprimidos, 4 MiB por SQL e 8 MiB SQL expandidos.
+    Não aceita --url. Entrada --sql-dir exige proveniência explícita e digest,
+    sem atestado automático de origem oficial. Publicação atômica externa à
+    filebase após foreign_key_check e quick_check, esquema 2; consultas são
+    somente leitura. Preserva anexos oficiais com ressalva, sem remendo +1.
+    Recusa classe/regime/vigência/base/domínio não cobertos e multitem, sem
+    valores e com saída não zero. Compra pública só cobre União em 2027-2028.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Fonte pública MIT sem credencial. Escrita limitada à base SQLite local;
+    consultas e simulações somente leitura. Em 01-12-2026, base temporária V0073
+    recompilada sem remendo, 75 scripts, 5529600 bytes e zero violação de FK.
+    Suíte offline e vetores oficiais do recorte documentado não liberam uso fiscal.
+  validated: '2026-12-01'
+  system_owner: Receita Federal do Brasil e SERPRO publicam os repositórios oficiais.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Repositórios públicos oficiais em github.com/ReceitaFederal e decisões 1A e
+    1B do Nobel em 23-11-2026.
+  validation: tasks/controladoria/fiscal/atualizar-base-rtc.md
+  kb_domain: fiscal
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#receita-rtc
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-12-01'
+    method: >-
+      Download anônimo do commit fixado e digest conferido; recompilação temporária
+      V0073 com manifesto SQL SHA-256
+      01a71e8c95d4ab4e9f41603d61e3fa48c9bdfe2025c2240d6e4d735c6b4e13e9.
+      T1, T2, T4, T5 e RG12 conferidos offline por vetores oficiais transpostos;
+      T3 e issue_total_cbs recusados por multitem. Não executado motor Java nem
+      validada equivalência integral. Anexos não reconciliados. Veto fiscal mantido.
+
+- id: overture-lugares-publico
+  name: Overture Maps Places — base pública de lugares
+  transport: cli
+  tool_prefix: python3 scripts/comercial/lugares.py
+  runtime: [claude, codex]
+  identity: Leitor anônimo do catálogo STAC e do GeoParquet público, sem conta ou credencial.
+  scope: >-
+    Tema Places no Brasil, pesquisa da cópia local e casamento com a base
+    local de CNPJ da Receita em somente leitura.
+  authority: Decisão 1A do Nobel em 20-11-2026 para descoberta de contas com base local.
+  barrier: >-
+    Catálogo e bucket oficiais fixos, filtro por bbox e país, httpfs assinado
+    e carga atômica do banco com versão e contagens. As consultas reaplicam
+    oposição e devolvem atribuição.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Catálogo oficial respondeu com release 2026-11-18.0. A amostra de Santos
+    publicou 23.559 IDs distintos por S3 anônimo, sem cadeia de credenciais.
+    A carga integral do Brasil de 20-11-2026 publicou 5.888.576 lugares
+    distintos, 2.174.664 com site e 218.456 com e-mail institucional.
+  validated: '2026-11-21'
+  system_owner: Overture Maps Foundation publica o catálogo e o dataset.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: Catálogo STAC oficial e decisão 1A do Nobel em 20-11-2026.
+  kb_domain: outbound
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#overture-maps
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-21'
+    method: >-
+      Carga integral pelo serviço orison-overture (resultado ATUALIZADA, 16 min).
+      buscar por nome e município em 1,7 s e casar sobre 400 CNPJs ativos de
+      quatro municípios em 1,7 s, com 53 casamentos (13%). Primeiro montar real
+      (embalagens plásticas em Joinville, porte demais) casou 4 de 13 CNPJs.
+
+- id: apify-locais
+  name: Apify — Google Maps Scraper para descoberta complementar
+  transport: api
+  tool_prefix: api.apify.com/v2
+  runtime: [claude, codex]
+  identity: >-
+    Conta própria da Orison (usuário orison.ltda, plano FREE). APIFY_TOKEN via
+    secret-run no projeto comercial-campo. Em 21-11-2026 o token respondeu 200
+    em leituras de conta (limites, uso, datasets, actors e tasks): alcance
+    efetivo de conta inteira, não restrito ao actor. No mesmo dia o Nobel
+    manteve o token assim: a contenção fica no adaptador, no guarda e no
+    plano FREE.
+  scope: >-
+    Actor compass~crawler-google-places para estabelecimentos brasileiros,
+    leitura da própria execução e do seu dataset. Nota e contagem agregada
+    de avaliações, com projeção só de dados da pessoa jurídica. Desde
+    21-11-2026 o telefone projetado vai também a Contas no CRM, por decisão
+    do Nobel.
+  authority: >-
+    Decisões 1A e 2A de 20-11-2026 e delegação de conta própria 2A de
+    19-11-2026. Gasto acima do teto, compra de crédito e mudança de plano
+    ficam reservados ao Nobel.
+  barrier: >-
+    scripts/comercial/apify.py chama o guarda apify-locais antes do secret-run.
+    Host e actor fixos, reserva SQLite transacional, US$ 0,50 por execução e
+    US$ 4,50 por mês local, maxItems e maxTotalChargeUsd em todo POST, plano
+    Free com US$ 5 mensais. Enriquecimentos desligados. Sem retry de POST
+    incerto e sem consulta a execuções fora do livro-razão.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Conta própria da Orison no plano FREE, sem cobrança além do crédito mensal
+    de US$ 5. Authority no nível da conta própria pela decisão 2A de
+    19-11-2026; o guarda barra o reservado e o adaptador fixa host, actor,
+    maxItems, maxTotalChargeUsd e o teto local de US$ 4,50. O escopo restrito
+    ao actor é endurecimento recomendado, não condição do teto.
+  validated: '2026-11-21'
+  system_owner: Apify opera a API, Compass mantém o actor e Orison é titular da conta.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Publicação do actor Compass no Apify Store e adoção pelo Nobel em
+    20-11-2026. Conta criada pelo Nobel com a Gmail da Orison; users/me
+    devolveu o usuário orison.ltda em 21-11-2026.
+  validation: tasks/elpis/criacao/ativar-binding.md
+  kb_domain: outbound
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#apify
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-21'
+    method: >-
+      apify.py validar --online respondeu conexão VALIDADA (conta e actor
+      compass~crawler-google-places), livro-razão íntegro e US$ 0 comprometido.
+      Leitura sanitizada de users/me confirmou plano FREE e usuário orison.ltda.
+      Nenhuma execução paga foi feita na validação.
+
+- id: sites-empresas-publicos
+  name: Sites corporativos — leitura de contatos publicados
+  transport: cli
+  tool_prefix: python3 scripts/comercial/sites.py
+  runtime: [claude, codex]
+  identity: Leitor anônimo de sites públicos, User-Agent Orison-Elpis/1.0.
+  scope: Home e até duas páginas de contato no mesmo domínio corporativo.
+  authority: Decisão 2A do Nobel em 20-11-2026 para contatos institucionais da PJ.
+  barrier: >-
+    GET público sem sessão, robots.txt por origem, IP público fixado por
+    conexão, limites por domínio, timeout e tamanho, cache e oposição comuns.
+    Projeção de caixas institucionais no domínio e canais publicados pelo site.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Interface pública sem credencial, validada offline com respostas HTTP
+    sintéticas e, em 21-11-2026, em três sites corporativos reais de uma
+    shortlist, com robots.txt consultado.
+  validated: '2026-11-21'
+  system_owner: Cada empresa mantém o site e publica os próprios canais.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: Decisão 2A do Nobel e domínio corporativo usado como fonte do canal.
+  kb_domain: outbound
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-21'
+    method: >-
+      Primeiro montar real leu três sites corporativos da shortlist (um com
+      redirecionamento de .com.br para .ind.br), com robots.txt por origem,
+      e devolveu duas caixas institucionais e telefones em E.164.
+
+- id: fireflies-reunioes
+  name: Fireflies — reuniões comerciais
+  transport: api
+  tool_prefix: api.fireflies.ai/graphql
+  runtime: [claude, codex]
+  identity: >-
+    Chave pessoal FIREFLIES_API_KEY da conta própria da Orison, via secret-run
+    no projeto bws comercial-campo. O adaptador fixa o organizador pelo titular
+    local e confere a conta em nome da qual o Fireflies gravou.
+  capabilities: >-
+    Listagem de reuniões, transcrição e resumo por recording_id, contagem de
+    transcrições e minutos consumidos. O alcance efetivo da chave fica
+    pendente de validação.
+  scope: >-
+    Gravações comerciais do titular na conta própria da Orison. Detalhe de
+    cliente exige cláusula de IA com suboperadores no contrato firmado.
+  authority: >-
+    Decisões 2A e 4C de 19-11-2026 e 1A, 2A e 3A de 20-11-2026. Uso ordinário
+    após ativação. Escritas ficam reservadas ao Nobel e fora do adaptador.
+  barrier: >-
+    scripts/comercial/reunioes.py consulta escrita-externa antes de secret-run.
+    A API usa documentos GraphQL fixos de leitura, com variáveis separadas e
+    sem redirecionamento. O detalhe exige ID, titular, período e classificação
+    conferidos na listagem.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Guarda [fireflies-reunioes] registrado e testado (23 casos no dotfiles) e
+    regra contratual coberta offline (14 testes do adaptador). Em 20-11-2026 a
+    leitura ao vivo conferiu o titular da chave igual ao da conta própria,
+    sem reuniões nem minutos consumidos e sem cadastro de clientes. Conta
+    própria pela decisão 2A; o adaptador só lê.
+  validated: '2026-11-20'
+  system_owner: Fireflies, fornecedor. Conta própria da Orison.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Decisão 1A de 20-11-2026 selecionou o Fireflies para a conta própria. O
+    Nobel criou a conta com a Gmail da Orison e gravou a chave no bws
+    comercial-campo; a consulta de uso devolveu o mesmo titular.
+  validation: tasks/comercial/reunioes/validar-conexao-reunioes.md
+  kb_domain: reunioes
+  api-version: GraphQL em /graphql
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#fireflies
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    method: >-
+      python3 scripts/comercial/reunioes.py validar e listar. O adaptador chama
+      secret-run FIREFLIES_API_KEY depois do guarda, confere o titular da chave
+      e devolve só contagens e o estado do registro local. Transcrição e resumo
+      ficam para a primeira reunião gravada.
+
+- id: google-gmail-orison
+  name: Gmail — conta própria da Orison, por conector nativo
+  transport: mcp
+  tool_prefix: mcp__claude_ai_Gmail__
+  runtime: [claude]
+  identity: >-
+    Conector nativo Gmail do claude.ai sobre o servidor MCP oficial do Google
+    (gmailmcp.googleapis.com), ligado pelo Nobel na conta Gmail da Orison. Sem
+    credencial na estação: o OAuth fica com o conector.
+  capabilities: >-
+    31 tools inventariadas em 20-11-2026: busca e leitura de conversas,
+    mensagens, rascunhos, rótulos e anexos; rascunhos e rótulos; envio,
+    resposta, encaminhamento, lixeira, exclusão, spam e rótulo sensível.
+  scope: >-
+    Caixa da conta Gmail básica da Orison. A caixa profissional do domínio fica
+    na Hostinger, fora deste binding (decisão 1B do e-mail, 20-11-2026).
+  authority: >-
+    Decisão 2A de 19-11-2026 para a conta própria e decisão do Nobel de
+    20-11-2026 pelos conectores nativos. Leitura livre; rascunho e rótulos
+    como escrita registrada; envio, resposta, encaminhamento, lixeira,
+    exclusão, spam e rótulo sensível pedem autorização do Nobel. Conteúdo de
+    cliente segue a regra da tech-stack: sem previsão no contrato, não vai a
+    agente em nuvem.
+  barrier: >-
+    Hook escrita-externa (matcher mcp__.*) com a seção [mcp.claude_ai_Gmail]
+    de escrita.toml (dotfiles 6b03123), que classifica tool a tool as 31
+    inventariadas; tool nova fica reservada. Os apps do Codex não têm esse
+    guarda: Workers do Codex não usam o binding, e o bloqueio no handoff está
+    pendente.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    O conector alcança a caixa inteira da conta própria, igual à delegação 2A,
+    e o reservado pede autorização pelo guarda testado (escrita-externa.sh).
+    Runtime limitado ao Claude Code.
+  validated: '2026-11-20'
+  system_owner: Google, fornecedor; conta própria da Orison.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    O Nobel ligou o conector na conta Gmail da Orison em 20-11-2026, e a
+    leitura de rótulos devolveu a caixa dessa conta.
+  validation: mcp__claude_ai_Gmail__list_labels, só rótulos e contagens.
+  kb_domain: crm
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    method: >-
+      list_labels pelo conector, sem ler mensagem; a classificação das 31 tools
+      foi conferida com escrita-externa nivel.
+
+- id: google-agenda-orison
+  name: Google Calendar — conta própria da Orison, por conector nativo
+  transport: mcp
+  tool_prefix: mcp__claude_ai_Google_Calendar__
+  runtime: [claude]
+  identity: >-
+    Conector nativo Google Calendar do claude.ai sobre o servidor MCP oficial
+    do Google (calendarmcp.googleapis.com), ligado pelo Nobel na conta Gmail
+    da Orison. Sem credencial na estação.
+  capabilities: >-
+    9 tools: listar calendários e eventos, ler e buscar eventos, sugerir
+    horário; criar, alterar, excluir e responder a evento.
+  scope: >-
+    Agenda principal da conta Gmail da Orison, a mesma em que o Cal.com marca
+    as reuniões. O agendamento comercial segue no Cal.com.
+  authority: >-
+    Decisão 2A de 19-11-2026 e decisão do Nobel de 20-11-2026 pelos
+    conectores nativos. Leitura livre; criar, alterar, excluir e responder a
+    evento notificam convidados e pedem autorização do Nobel.
+  barrier: >-
+    Hook escrita-externa com a seção [mcp.claude_ai_Google_Calendar] de
+    escrita.toml (dotfiles 62ab200); tool nova fica reservada. Os apps do
+    Codex não têm esse guarda, e o bloqueio no handoff está pendente.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    O conector alcança a agenda da conta própria, igual à delegação 2A, e toda
+    mutação pede autorização pelo guarda testado. Runtime limitado ao Claude
+    Code.
+  validated: '2026-11-20'
+  system_owner: Google, fornecedor; conta própria da Orison.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    O Nobel ligou o conector em 20-11-2026; list_calendars devolveu a agenda
+    principal da conta Gmail da Orison e a de feriados.
+  validation: mcp__claude_ai_Google_Calendar__list_calendars.
+  kb_domain: agendamento
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    method: list_calendars pelo conector, só nomes e fusos dos calendários.
+
+- id: notion-crm
+  name: Notion — CRM comercial
+  transport: api
+  tool_prefix: api.notion.com/v1
+  runtime: [claude, codex]
+  identity: >-
+    Bot Elpis CRM (conexão interna do workspace Orison, dono workspace),
+    autenticado em 20-11-2026. NOTION_CRM_API_TOKEN no projeto
+    comercial-campo, via secret-run.
+  capabilities: >-
+    Read, Insert e Update content, declaradas pelo Nobel ao criar a conexão.
+    Comentários e dados de usuários fora da concessão. Conteúdo de página só
+    por anotar-conta, que anexa blocos na página da Conta.
+  scope: >-
+    Página CRM (hoje sob a página Orison) e data sources Contas, Contatos e
+    Oportunidades. A conexão está compartilhada só com a página CRM; a busca
+    autenticada não traz nada fora dessa árvore.
+  authority: >-
+    Decisão 2A de 19-11-2026 para a conta própria e ficha de CRM aprovada em
+    20-11-2026. Uso operacional após ativação, sem authority sobre gate de venda.
+  barrier: >-
+    Adaptador scripts/comercial/crm.py com lista positiva de operações e
+    propriedades e verificação dos parents. A operação anotar-conta (decisão
+    3B de 24-11-2026) só anexa blocos de texto na página da Conta, recusa CPF
+    e Markdown fora do formato antes da rede e relê pela chave CNPJ × título. Shim ntn e seção [ntn] em
+    escrita.toml limitam a CLI pessoal em sessões de agente. Testes offline
+    do adaptador aprovados; validação autenticada pela rota em uso.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    crm.py validar em 20-11-2026: identidade Elpis CRM, busca restrita à
+    árvore do CRM e esquema conferido nos três data sources. Ler, inserir e
+    atualizar conteúdo na conta própria é escrita delegada pela 2A; exclusão,
+    esquema, comentário e compartilhamento não têm rota no adaptador. A
+    primeira validação recusou a conexão compartilhada na página Orison, e o
+    Nobel a restringiu à página CRM.
+  validated: '2026-11-20'
+  system_owner: Notion, fornecedor. Workspace próprio da Orison operado pelo Nobel.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    Workspace Orison Free de um membro declarado pelo Nobel em 20-11-2026;
+    conexão interna criada e compartilhada pelo Nobel no mesmo dia.
+  validation: tasks/comercial/crm/validar-conexao-crm.md
+  kb_domain: crm
+  api-version: '2026-03-11'
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#notion
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    rows: Contas 0, Contatos 1 e Oportunidades 1 na consulta de uma linha.
+    writes: 'Testadas ao vivo em 24-11-2026 na conta de cliente externo:
+      registrar-conta CRIADO e anotar-conta ANOTADA com 24 blocos lidos de
+      volta; a repetição devolveu JA_ANOTADA. Recibos sanitizados no dossiê
+      local da pesquisa pré-reunião.'
+    method: secret-run NOTION_CRM_API_TOKEN -- python3 scripts/comercial/crm.py
+      validar; saída só com ids, contagens e resultado.
+
+- id: calcom-agendamento
+  name: Cal.com — agendamento (operacional)
+  transport: cli
+  tool_prefix: calcom
+  runtime:
+  - claude
+  - codex
+  identity: Perfil Orison / username orison, fuso America/Sao_Paulo; login nativo
+    feito e reconfirmado pelo Nobel em 19-11-2026, consumido pela CLI sem inspeção
+    de credenciais.
+  scope: 'Agenda individual comercial da conta própria Orison: identidade, disponibilidade,
+    tipos de evento, criação, reagendamento e cancelamento delimitados; sem administração.'
+  authority: Decisão 2A do Nobel (19-11-2026) delega a conta própria no nível da
+    conta; operações reservadas exigem concessão por uso no guarda escrita-externa.
+  barrier: 'Shim ~/bin/escrita-externa-cli/calcom e seção [calcom] de escrita.toml
+    (dotfiles 076b71b): consulta passa; tipos de evento e agendas registram; booking,
+    cancelamento, reagendamento, exclusão, login, API e Stripe exigem concessão. Suite
+    escrita-externa aprovada; rota resolvida pelo shim em sessão de agente.'
+  ceiling: DENTRO
+  ceiling_evidence: 'A sessão nativa alcança a conta inteira e a delegação 2A é a
+    conta inteira, com o reservado barrado pelo guarda; pela comparação de testar-authority,
+    alcance igual à delegação.'
+  system_owner: Cal.com fornecedor; conta própria da Orison operada pelo Nobel.
+  binding_steward: Orison; arquiteto-ativos mantém o binding e absorve mudança externa.
+  ownership_evidence: Nobel declarou titularidade e sessão ativa em 19-11-2026; perfil
+    Orison/orison observado na validação.
+  validation: tasks/comercial/agendamento/validar-conexao-agenda.md
+  kb_domain: agendamento
+  validated: '2026-11-19'
+  observed-cli-version: 0.0.1
+  observed-cli-package: '@calcom/cli'
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#calcom
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-19'
+    identity: username orison, nome Orison, fuso America/Sao_Paulo
+    connected-calendars: 1
+    event-types-count: 1
+    availability: 'VALIDADA em 19-11-2026: o tipo 7997028 (Reunião consultiva, 60 min)
+      retornou 8 horários por dia útil de 20 a 27-11-2026 na agenda padrão Working
+      hours, 09:00-17:00 America/Sao_Paulo.'
+    writes: 'event-types create testado pelo shim em 19-11-2026 (escrita, pedido do
+      Nobel); booking e convite real NÃO TESTADOS.'
+    method: CLI pelo shim em sessão de agente; exit 0 e schema esperado; a CLI não
+      expõe status HTTP; saída projetada, sem payload bruto.
+
+- id: bitwarden-cofre-maquina
+  name: Bitwarden Secrets Manager — injeção por conta de máquina
+  transport: cli
+  tool_prefix: bws
+  runtime:
+  - claude
+  - codex
+  identity: Três contas de máquina na organização Orison, com token por área
+    no Password Manager e partida assistida pelo Nobel.
+  principals:
+  - account: elpis-comercial-campo
+    project: comercial-campo
+    credential: BWS_COMERCIAL_CAMPO_ACCESS_TOKEN
+    grant: Can read
+  - account: elpis-controladoria
+    project: controladoria
+    credential: BWS_CONTROLADORIA_ACCESS_TOKEN
+    grant: Can read
+  - account: elpis-engenharia
+    project: engenharia
+    credential: BWS_ENGENHARIA_ACCESS_TOKEN
+    grant: Can read
+  scope: Injeção por nome no processo consumidor. Cada principal lê somente
+    o projeto correspondente. Primeiro mapeamento NOTION_CRM_API_TOKEN no
+    projeto comercial-campo.
+  authority: Nobel aprovou o desenho em 20-11-2026 e credenciou as três contas
+    na organização Orison, conta própria sob a decisão 2A. Operações reservadas
+    exigem concessão por uso no guarda escrita-externa.
+  barrier: 'Shim ~/bin/escrita-externa-cli/bws e seção [bws] de escrita.toml
+    reservam secret, run, config e mutação de projetos. secret-run chama
+    o binário por caminho absoluto com token da área no ambiente do bws,
+    cache de sessão desativado e filtro exato da chave em memória. Suíte
+    offline aprovada. A rota instalada bloqueou secret list em sessão
+    sintética de agente com código 3.'
+  ceiling: DENTRO
+  ceiling_evidence: 'secret-run --auditar em 20-11-2026: cada conta de máquina
+    enxerga só o próprio projeto (comercial-campo com NOTION_CRM_API_TOKEN;
+    controladoria e engenharia vazios), alcance igual ao grant Can read
+    delegado. Leitura do consumidor com a variável injetada: users/me HTTP 200,
+    bot Elpis CRM no workspace Orison; consultas aos três data sources HTTP 200.'
+  validated: '2026-11-20'
+  system_owner: Bitwarden é o fornecedor. Organização Orison, da conta própria
+    operada pelo Nobel.
+  binding_steward: Orison via arquiteto-ativos, responsável pela manutenção técnica.
+  ownership_evidence: Nobel credenciou a organização, os projetos, as contas de
+    máquina e os tokens em 20-11-2026 (refeitos depois que a auditoria acusou
+    tokens sem a chave de decriptação).
+  validation: tasks/engenharia/seguranca/validar-injecao-de-binding.md
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-20'
+    areas: comercial-campo validada com consumidor; controladoria e engenharia
+      com token e grant conferidos, sem segredo provisionado.
+    method: secret-run --auditar por área e leitura sanitizada do Notion pelo
+      secret-run; saída só com projetos, nomes de chave e status.
+  kb_domain: seguranca
+  observed-cli-version: 2.1.0
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#bitwarden-sm
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+
+- id: meta-inbound-orison
+  name: Meta Ads — inbound Orison (pendente)
+  transport: cli
+  tool_prefix: meta
+  runtime:
+  - claude
+  - codex
+  identity: PENDENTE; BM Orison ainda não criada. META_ADS_ORISON_TOKEN é nome candidato
+    via secret-run, não referência instalada.
+  scope: Somente BM, conta e ids Orison aprovados; sem conta/MCP/token de cliente externo ou
+    wrapper genérico não validado.
+  authority: Nobel aprova plano e efeitos concretos; ficha e nomenclatura de 10-11-2026
+    autorizam criação documental, não conta.
+  barrier: Contrato bloqueia chamadas sem ceiling DENTRO; sandbox/permissões existentes,
+    sem hook ou enforcement novo.
+  ceiling: PENDENTE
+  ceiling_evidence: Sem BM, credencial ou delegação operacional comprovadas; ajuda
+    offline não valida acesso.
+  system_owner: Meta fornecedor; titularidade e conta Orison ainda pendentes.
+  binding_steward: PENDENTE; arquiteto mantém ativos internos, não presume stewardship
+    de conta.
+  ownership_evidence: Nobel informa conta/BM Orison futura; MCP conectado pertence a uma conta de cliente externo, não à Orison
+    e não foi consultado.
+  validation: tasks/comercial/inbound/validar-conexao-inbound.md
+  kb_domain: inbound
+  validated: null
+  observed-cli-version: 1.1.0
+  observed-cli-package: meta-ads
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#meta-ads
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+
+- id: resend-orison
+  name: Resend — estado de envio da Orison
+  transport: cli
+  tool_prefix: resend
+  runtime: [claude]
+  identity: >-
+    RESEND_API_KEY por secret-run em principal protegido. Chave dedicada
+    full_access do time próprio, projeto comercial-campo (nome auditado em
+    23-11-2026, sem valor). Domínio
+    e metadado da chave conferidos a partir do atestado do Nobel.
+  capabilities: >-
+    scripts/comercial/resend.py lista domínios, chaves, envios e webhooks
+    com projeção sanitizada. Consulta estado por ID, limitado ao remetente
+    do domínio atestado.
+  scope: >-
+    Time próprio da Orison e envios de envio.orison.com.br, sa-east-1.
+    Leitura administrativa mínima para comprovar identidade e acesso.
+  authority: >-
+    Decisão 2A de 19-11-2026 para conta própria e 2A de 23-11-2026 para
+    ativação inicial só leitura no claude. A 4A fixa a consulta por ID.
+    Envio de sistema e administração exigem autoridade própria.
+  barrier: >-
+    Guarda [resend-orison] por operação antes de injetar, adaptador fechado,
+    caminho absoluto, digest do executável, versão 2.29.0, ambiente mínimo
+    sem proxy, HOME e XDG privados. O fetch do Node 24 descartou Authorization
+    entre origens no ensaio de 23-11-2026. O seguimento interno permanece como
+    risco residual, inclusive em redireção na mesma origem. A ativação tem de
+    provar principal separado, consumidor e binário protegidos e ausência de
+    acesso direto a secret-run, cofre, consumidor, CLI, REST ou MCP com essa
+    chave pelo agente. PATH, TOML e hook sozinhos não provam isolamento.
+    Seção [resend-orison] nos dotfiles (1ad16d4), com teste de leituras,
+    reservas e operação desconhecida; binário raiz dono em
+    /opt/orison/cli/resend/2.29.0, SHA-256 39637e8c…; atestado raiz dono em
+    /etc/orison/comercial/resend-orison.toml. Pela decisão 1A de
+    23-11-2026, DENTRO sem a prova de principal separado. No mesmo dia o
+    Nobel adiou a fronteira de isolamento e retirou-a como condição de uso.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Decisão 1A do Nobel em 23-11-2026: DENTRO no escopo atual, só leitura
+    de metadados (domínio, chave, envios, webhooks e estado por ID). A
+    chave full_access alcança a conta inteira e um agente com shell ainda
+    chega a ela por secret-run fora do script; o Nobel aceitou o risco e
+    adiou a fronteira de isolamento. Envio e administração seguem reservados.
+  validated: '2026-11-23'
+  system_owner: Resend, fornecedor. Conta própria da Orison declarada pelo Nobel.
+  binding_steward: Orison, por arquiteto-ativos. Operação delegada ao operador-crm.
+  ownership_evidence: >-
+    Em 23-11-2026 o Nobel cadastrou conta e domínio, aplicou DNS pela UI,
+    criou a chave elpis-leitura e informou os IDs do domínio e da chave,
+    gravados no atestado protegido; a leitura confirmou os dois.
+  validation: tasks/comercial/crm/validar-conexao-resend.md
+  kb_domain: crm
+  api-version: CLI Resend 2.29.0, OpenAPI 1.5.1
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#resend
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-23'
+    receipt-sha256: f08f9f0ebc2634f6b43d8b986a604cb2a3cfbfe2b5d06e6b1f4d560d18a0cd83
+    method: >-
+      Conferir domínio e chave atestados e listar envios e webhooks, com
+      recibo sanitizado de quatro leituras do claude no mesmo principal.
+
+- id: hostinger-mail-orison
+  name: Hostinger Mail API — caixa comercial da Orison
+  transport: api
+  tool_prefix: caixa-comercial.py
+  runtime: [claude]
+  identity: >-
+    HOSTINGER_MAIL_API_TOKEN por secret-run em principal protegido.
+    Token Bearer da Mail API para a ordem atestada, com uma caixa
+    profissional selecionada. Projeto comercial-campo (nome auditado em
+    23-11-2026, sem valor).
+  capabilities: >-
+    scripts/comercial/caixa-comercial.py identifica a caixa, lista pastas,
+    lista e busca mensagens, lê detalhe e mídia após gate de efeito
+    incidental, marca Seen e Flagged e move UIDs em pastas atestadas.
+  scope: >-
+    Única ordem e caixa profissional da Orison. Organização entre pastas
+    ordinárias aprovadas, sem lixeira, spam, exclusão ou mudança de caixa.
+  authority: >-
+    Decisão 2A de 19-11-2026 para conta própria, 2A de 23-11-2026 para
+    leitura e organização no claude e 1A do mesmo dia para HTTPS direto.
+    Pela 3A, rascunho local e Webmail pelo Nobel. Envio fica com o Nobel,
+    após 1B do consentimento persistido e aprovação por mensagem.
+  barrier: >-
+    Guarda [hostinger-mail-orison] por operação antes de injetar. Cliente
+    HTTPS direto em https://api.mail.hostinger.com, sem proxy, com rejeição
+    de 3xx, métodos fixos e leitura de volta. /me confere ordem e caixa
+    única. Ativação deve provar principal separado, consumidor e atestado
+    protegidos e ausência de acesso direto do agente a secret-run, cofre,
+    consumidor, CLI, REST ou MCP com esse token. PATH, TOML e hook sozinhos
+    não provam isolamento.
+    Seção [hostinger-mail-orison] nos dotfiles (1ad16d4), com teste de
+    leituras, escritas, reservas e operação desconhecida; atestado raiz dono
+    em /etc/orison/comercial/hostinger-mail-orison.toml. Pela decisão 1A de
+    23-11-2026, DENTRO sem a prova de principal separado. No mesmo dia o
+    Nobel adiou a fronteira de isolamento e liberou a leitura de conteúdo
+    sem ela, após o ensaio de efeitos incidentais. Ensaio feito em
+    23-11-2026 numa mensagem de teste não lida e com anexo: detalhe, texto,
+    fonte e anexo sem efeito nas flags, com atestado SHA-256 dbfd4358….
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Decisão 1A do Nobel em 23-11-2026: DENTRO no escopo atual: listar e
+    buscar mensagens só com uid, data, flags, hash e anexos, marcar Seen e
+    Flagged e mover entre pastas do atestado. Em 23-11-2026 o Nobel adiou a
+    fronteira de isolamento e liberou a leitura de conteúdo sem ela, depois
+    do ensaio de efeitos incidentais; envio segue com ele, por uso. O token
+    alcança a caixa inteira, inclusive envio, e um agente com shell ainda
+    chega a ele por secret-run fora do script; o Nobel aceitou esse risco.
+  validated: '2026-11-23'
+  system_owner: Hostinger, fornecedor. Titularidade da Orison a atestar pelo Nobel.
+  binding_steward: Orison, por arquiteto-ativos. Operação delegada ao operador-crm.
+  ownership_evidence: >-
+    Starter Business Email declarado pelo Nobel em 20-11-2026. Em
+    23-11-2026, a leitura pela hostinger-conta mostrou a ordem
+    OR89653a6722f4af5fcb580d621919, a caixa única AC880c6e91c56968d360d3d679a3be
+    e o token orison-mail restrito a ela; o Nobel instalou o atestado.
+  validation: tasks/comercial/crm/validar-conexao-caixa-comercial.md
+  kb_domain: crm
+  api-version: Mail API v1, OpenAPI 4f0ab15c3c07b1250c414157a4ccc32d3d4b50b9
+  plan-record: artefatos/contracts/PLANOS_SERVICOS.yaml#hostinger
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-11-23'
+    receipt-sha256: f08f9f0ebc2634f6b43d8b986a604cb2a3cfbfe2b5d06e6b1f4d560d18a0cd83
+    method: >-
+      /me compara ordem e única caixa atestadas, lista pastas e lê INBOX.
+      O recibo sanitizado do claude tem três leituras.
+
+- id: rea-local
+  name: REA — engenharia reversa local
+  transport: mcp
+  tool_prefix: mcp__rea__
+  runtime: [claude]
+  identity: >-
+    Processo local do usuário da sessão, sem conta nem credencial: node com
+    rea-agents 6.7.0 instalado por npm global e registrado no Claude Code por
+    stdio.
+  scope: >-
+    Alvos locais ou em loopback nomeados e autorizados na task delimitar-alvo.
+    Inclui todas as tools do servidor, também Frida, GDB, Rizin, Cutter e ADB.
+    Sistema de cliente exige delegação registrada do cliente. Fora do escopo:
+    contornar DRM, licença, autenticação ou proteção técnica.
+  authority: >-
+    Decisão de quem contribuiu, na sessão de 13-12-2026 (ficha
+    engenharia-reversa v2), sujeita ao Nobel na revisão do PR: uso integral do
+    REA, sem bloqueio das tools invasivas. Executar um alvo exige a autorização
+    do passo autorizar-execucao ou das Pré-condições de observar-execucao, por
+    alvo e ação.
+  barrier: >-
+    Nenhuma barreira técnica. O settings.json do projeto roda em
+    bypassPermissions e não nega tool do REA; o controle é o gate humano do
+    workflow investigar-alvo e o envelope do operador-engenharia-reversa.
+  ceiling: DENTRO
+  ceiling_evidence: >-
+    Sem credencial externa. O processo alcança o que o usuário da sessão
+    alcança, e a delegação de 13-12-2026 cobre todas as tools do servidor. O
+    limite por alvo é de conduta, não técnico: bloquear as tools invasivas foi
+    proposto e recusado na mesma decisão.
+  validated: '2026-12-13'
+  system_owner: Projeto REA (github.com/morluto/rea, MIT) mantém o software; a instalação é local.
+  binding_steward: Orison, por arquiteto-ativos.
+  ownership_evidence: >-
+    package.json do rea-agents 6.7.0 com repositório e licença; decisão de
+    adoção na sessão de 13-12-2026.
+  validation: tasks/engenharia/engenharia-reversa/validar-conexao-rea.md
+  kb_domain: engenharia-reversa
+  artifact-classification:
+    role: Access/Integration
+    scope: External Binding
+    lifecycle: SEM RESPOSTA
+  connection-check:
+    result: VALIDADA
+    date: '2026-12-13'
+    method: >-
+      binary_session devolveu rea 6.7.0 em Windows x64;
+      analyze_javascript_application sobre scripts/engenharia/cc/web, com quatro
+      achados conferidos no código e pacote exportado com IDs reproduzidos.
+      Rotas de execução, nativa e Android não foram exercitadas.

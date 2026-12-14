@@ -1,0 +1,852 @@
+# Tech Stack Orison
+#
+# Mapa dos softwares que a Orison usa, por área, com a interface pela qual a
+# Elpis os alcança e o estado de cada um. Aponta e não duplica: planos e
+# limites em contracts/PLANOS_SERVICOS.yaml; bindings, identidade e credential
+# ceiling em contracts/INTEGRATION_CONTRACTS.yaml; instalação e autenticação da
+# estação em ~/dotfiles/docs/services.md. Toda rodada de abstrair-cli atualiza
+# a entrada do software e a fila.
+#
+# Regras que o mapa aplica:
+# - CLI e SDK oficial primeiro, com a mesma prioridade: CLI para o agente
+#   operar, SDK para código de produto, conector e script (decisão do Nobel em
+#   11-12-2026). MCP quando não houver CLI nem SDK bons; API direta só sem SDK
+#   nem CLI (services.md).
+# - Plano gratuito primeiro; upgrade só por valor incremental
+#   (tasks/elpis/criacao/avaliar-plano-servico.md; decisão do Nobel em
+#   09-11-2026).
+# - Local por padrão, online por exceção declarada (decisão do Nobel em
+#   14-11-2026). Dado de cliente não vai a serviço online sem previsão no
+#   contrato.
+# - Ferramenta é adaptador de uma função, nunca domínio nem agente próprio
+#   (decisão do Nobel em 08-11-2026).
+#
+# Áreas: departamento/subdepartamento da Nova Orison (~/Palantir/orison;
+# decisões do Nobel em 13 e 14-11-2026). Na Elpis, a função vive em
+# kb/<tópico>/<subtópico>; Controladoria ainda não é tópico.
+#
+# Estado:
+#   operacional  binding com ceiling DENTRO e conexão validada
+#   abstraido    capacidade criada na Elpis; binding pendente
+#   instalado    interface presente na estação; sem capacidade na Elpis
+#   planejado    adoção decidida pelo Nobel; nada instalado ainda
+#   candidato    sugestão sem decisão de adoção
+#   manual       uso humano por app, sem interface agêntica
+#   infra        ferramenta da estação, fora do registro de bindings
+#
+# Plano: declaração do Nobel quando houver, mais o essencial do gratuito. Os
+# números vêm da pesquisa de 19-11-2026 em fontes oficiais e são preliminares
+# até avaliar-plano-servico rodar na abstração; não comprovam saldo nem
+# entitlement.
+
+version: v2
+updated: '2026-12-11'
+owner: arquiteto-ativos
+
+# Ordem das próximas rodadas de abstrair-cli v3, venda e caixa primeiro.
+# Decisões do Nobel em 19-11-2026: 1A (cada software termina operacional), 2A
+# (authority no nível da conta própria, com o guarda barrando o reservado), 3A
+# (esta ordem), 4C (Fathom para reuniões) e 5B (Autentique, Email Routing com
+# Resend, Tunnel com Access, gws e bws). Cal.com e Apollo ficaram operacionais
+# em 19-11-2026; bws vem antes da primeira credencial por token. No cartão de
+# 20-11-2026 o Nobel aprovou as fichas de bws e Notion: bws Free com um projeto
+# por área, partida assistida pelo secret-run, subtópicos engenharia/seguranca
+# e comercial/crm (campo/gestao-de-projetos na segunda volta do Notion) e bases
+# novas no CRM. bws e o CRM do Notion ficaram operacionais em 20-11-2026. No
+# mesmo dia o Nobel adiou o google-maps, construído mas sem credenciar: a
+# localização não é necessária de início e, se for, o Apify substitui o Google
+# nessa função. No cartão de transcrição e Google (20-11-2026) o Nobel decidiu
+# 1B (só Fathom de início; o modelo híbrido, com captura local nas reuniões de
+# cliente, volta com o crescimento da Orison), 2A (transcrição de reunião com
+# cliente só vai a agente em nuvem com cláusula de IA com suboperadores no
+# contrato), 3A (subtópico comercial/reunioes; as reuniões com equipe ficam no
+# campo) e Google pelos conectores nativos de Gmail e Agenda no Claude e no
+# Codex, sem projeto Google Cloud nem gws. No cartão do e-mail (20-11-2026) o
+# Nobel decidiu 1B: a caixa do domínio fica na Hostinger, já paga, e a Elpis a
+# alcança pela CLI hostinger-mail; nada de gasto com Google agora, e a conta
+# Gmail básica serve aos conectores, ao Fathom e ao Cal.com. No mesmo dia ele
+# pediu para definir já o Apify, ou equivalente, para descobrir e enriquecer
+# empresas no lugar do Places. Por isso apify e hostinger sobem para antes do
+# github: descoberta de contas e e-mail são canais de venda. A pesquisa de
+# descoberta levou às decisões 1A (base local primeiro, com CNPJ e Overture
+# Maps, e Apify onde nota e avaliações importarem) e 2A (só e-mails
+# institucionais); overture-maps e apify saem numa rodada só. A receita-cnpj
+# ficou operacional em 20-11-2026. No mesmo dia o Nobel trocou o Fathom pelo
+# Fireflies Free (1A): o cadastro do Fathom exige o app desktop, sem Linux.
+# Em 21-11-2026 o Nobel pôs o testsprite na fila, junto dos de engenharia,
+# e tirou a aws: não deve ser necessária nas fases iniciais. A hostinger ficou
+# operacional no mesmo dia, com o subtópico engenharia/infraestrutura (1B), e o
+# github também, com o subtópico engenharia/versionamento. Em 23-11-2026 o
+# resend e a caixa hostinger-mail ficaram operacionais com teto DENTRO; no
+# mesmo dia o Nobel adiou a fronteira de isolamento das chaves e liberou a
+# leitura de conteúdo da caixa sem ela, depois do ensaio de efeitos incidentais.
+fila:
+- testsprite
+- whatsapp
+- playwright
+
+softwares:
+
+  # Comercial ----------------------------------------------------------------
+
+  notion:
+    papel: >-
+      CRM comercial (contas, oportunidades, Problem × Account) e gestão de
+      projetos dos deployments.
+    areas: [comercial/crm, comercial/selecao, comercial/vendas, comercial/parcerias, campo/discovery, campo/implantacao, campo/relacoes]
+    interface:
+      cli: 'ntn 0.23.10, oficial em beta: pages, datasources, api, files, workers'
+      mcp: oficial; plugin no Claude Code e conector no Codex
+      api: api.notion.com/v1, versão 2026-03-11 no CRM
+    elpis:
+      capacidade: comercial/crm
+      agente: operador-crm
+      binding: notion-crm
+    plano: >-
+      Free com o Nobel como único membro (declarado em 20-11-2026): blocos
+      ilimitados e 10 convidados. O segundo membro limita o workspace a 1.000
+      blocos. Plus a US$ 10 por membro/mês no anual.
+    estado: operacional
+    dados: >-
+      EUA, com DPA e cláusulas padrão. Decisão, ficha por loop e ontologia
+      continuam no git (decisão do Nobel em 13-11-2026).
+    nota: >-
+      CRM ativado em 20-11-2026 (notion-crm DENTRO; projetos ainda sem
+      binding). Workspace zerado em 20-11-2026. O CRM nasce em comercial/crm com bases
+      novas de Contas (chave CNPJ), Oportunidades e Contatos (chave email); os
+      projetos entram em campo/gestao-de-projetos na segunda volta. Uma
+      integração interna por função, compartilhada só com as páginas dela.
+      O CRM usa adaptador tipado e o guarda escrita-externa cobre a rota
+      pessoal do ntn em sessões de agente. O plugin no Claude Code tem a seção
+      mcp.plugin_Notion_notion no mesmo guarda.
+
+  apollo:
+    papel: Descoberta e enriquecimento seletivo de prospects.
+    areas: [comercial/outbound, comercial/market-prior]
+    interface:
+      cli: apollo 2.2.0 instalada (pinada em 23-11-2026); abstração validada na 2.1.0
+      mcp: oficial (mcp.apollo.io), como fallback
+    elpis:
+      capacidade: comercial/outbound
+      agente: operador-outbound
+      binding: apollo-outbound
+    plano: Free; 75 créditos no ciclo até 14-12-2026 (PLANOS_SERVICOS#apollo).
+    estado: operacional
+    nota: >-
+      Ativado em 19-11-2026 (identidade e uso). No Free a busca de pessoas
+      devolve 403 API_INACCESSIBLE: o endpoint fica fora do plano e todo plano
+      pago tem API completa (reconfirmado em 01-12-2026). Fora da cadeia de
+      prospecção, que roda completa sem ele; a abstração entra por necessidade
+      ou upgrade de plano (Nobel, 01-12-2026). A família agent da 2.2.0 fica
+      barrada pelo guarda como operação desconhecida até o reinventário.
+
+  receita-cnpj:
+    papel: >-
+      Base local das empresas brasileiras (CNPJ, razão social, nome fantasia,
+      CNAE, porte, situação, endereço, telefones, capital e sócios) para busca
+      por nome, CNAE e município.
+    areas: [comercial/market-prior, comercial/selecao, comercial/outbound]
+    interface:
+      cli: scripts/comercial/cnpj.py, SQLite com FTS5 e cópia mensal da Receita Federal
+      api: BrasilAPI por CNPJ, sem chave, para consulta fresca
+      capacidade: comercial/outbound
+      agente: operador-outbound
+      binding: receita-cnpj-publico
+    plano: Gratuito (PLANOS_SERVICOS#receita-cnpj).
+    estado: operacional
+    dados: >-
+      Local. Os dados cadastrais nutrem os itens de inteligência por conta e a
+      consulta de sócios monta o quadro proprietário (decisão do Nobel em
+      20-11-2026: dados públicos). Nome de sócio continua dado pessoal: a
+      consulta é por CNPJ, com finalidade registrada e sem exportação em lote.
+      Desde 24-11-2026, nome, qualificação e ano dos sócios indicados vão à
+      Conta no CRM em nota própria, sem documento nem faixa etária.
+    nota: >-
+      Ativado em 20-11-2026 com a competência 2026-11 (7,87 GB compactados,
+      SQLite de 8,6 GB, 14,7 milhões de estabelecimentos). Atualização
+      automática desde 20-11-2026: o timer orison-cnpj (dotfiles) confere toda
+      segunda de madrugada e recarrega com competência nova ou mudança de
+      recorte ou de esquema, reaproveitando o cache mensal em ~/.cache/orison/cnpj.
+      O esquema 3 (Simples e faixa etária) entra na carga de 30-11-2026. A busca devolve o CNPJ que
+      alimenta a consulta do quadro. Uso precede o consumo de crédito Apollo.
+      Desde 21-11-2026 (esquema 2) guarda até dois telefones por
+      estabelecimento em E.164 e marca o número declarado por 5 ou mais
+      empresas como compartilhado (provável contador), para cold calling.
+      Desde 23-11-2026 (esquema 3, decisão 2 do Nobel) decodifica em cp1252 com
+      limpeza de C0/C1, guarda a tabela simples (opção e datas do Simples
+      Nacional), converte capital_social para número, resolve domínios, expõe
+      estabelecimentos_ativos e faixa_etaria e filtra por --simples,
+      --capital-min, --incluir-cnae-secundario e --somente-matriz.
+
+  google-maps:
+    papel: >-
+      Localização e conferência de conta por place_id, status e, quando
+      autorizados, telefone e site transitórios.
+    areas: [comercial/market-prior, comercial/outbound]
+    interface:
+      api: Places API (New) via scripts/comercial/locais.py e X-Goog-FieldMask fixo
+    elpis:
+      capacidade: comercial/outbound
+      agente: operador-outbound
+      binding: google-maps-places
+    plano: >-
+      IDs Only sem cobrança, franquias de 5 mil Pro e 1 mil Enterprise por SKU
+      (PLANOS_SERVICOS#google-maps). Contador local a 90% das franquias.
+    estado: abstraido
+    dados: >-
+      Só o place_id confirmado segue ao CRM. Outros atributos são transitórios.
+    nota: >-
+      Adiado pelo Nobel em 20-11-2026, sem projeto GCP nem chave: a
+      localização não é necessária de início. Se for, o Apify substitui o
+      Google nessa função. Nominatim também adiado.
+
+  overture-maps:
+    papel: >-
+      Base aberta de lugares (nome, endereço, site, telefone, e-mail e redes)
+      para casar com o CNPJ local e descobrir contas por categoria e região.
+    areas: [comercial/market-prior, comercial/outbound]
+    interface:
+      cli: >-
+        GeoParquet público do release mensal, recortado para o Brasil e
+        consultado com lugares.py e DuckDB v2.0.1
+    elpis:
+      capacidade: comercial/outbound
+      agente: operador-outbound
+      binding: overture-lugares-publico
+    plano: Dados abertos gratuitos, sem conta ou chave (PLANOS_SERVICOS#overture-maps).
+    estado: operacional
+    dados: >-
+      Local. Licenças CDLA Permissive 2.0, Apache 2.0 e CC0 1.0 conforme a
+      fonte, com atribuição. Sem nota nem avaliações. Carga integral de
+      20-11-2026 com 5.888.576 lugares, atualizada pelo timer orison-overture
+      (segunda, 06h). Casa 13% dos CNPJs ativos de pequeno e demais porte.
+    nota: >-
+      Decisão 1A do Nobel em 20-11-2026 (cartão de descoberta): a base local
+      vem primeiro, e o Apify só entra onde nota, avaliações ou cobertura do
+      Google fizerem diferença. O schema usa taxonomy desde a retirada de
+      categories em setembro e basic_category desde outubro de 2026.
+
+  apify:
+    papel: >-
+      Extração de dados públicos da web por actors, em especial locais do
+      Google Maps com nota e contagem de avaliações, onde a base local não basta.
+    areas: [comercial/market-prior, comercial/outbound]
+    interface:
+      cli: apify.py sobre API v2; apify-cli sem flags para os tetos por execução
+      api: >-
+        api.apify.com/v2, com maxItems e maxTotalChargeUsd por execução e token
+        com escopo restrito a actors
+      mcp: oficial, remoto (mcp.apify.com) ou local, restringível a actors
+    elpis:
+      capacidade: comercial/outbound
+      agente: operador-outbound
+      binding: apify-locais
+    plano: Free com US$ 5 de crédito por mês e US$ 4 por mil lugares (PLANOS_SERVICOS#apify).
+    estado: operacional
+    dados: >-
+      Raspagem sem login de dado público do Google Maps, em conflito com os
+      termos do Google (risco contratual aceito na decisão 1A). Projeção só com
+      dados da pessoa jurídica; avaliações e nomes de avaliadores descartados.
+      Na leitura de sites, só e-mails institucionais (contato@, comercial@ e
+      afins); e-mail de decisor vem do Apollo (decisão 2A de 20-11-2026). O
+      telefone projetado vai a Contas no CRM (decisão do Nobel em 21-11-2026).
+    nota: >-
+      Decisões 1A e 2A do Nobel em 20-11-2026, depois da pesquisa comparativa
+      do handoff 261120-193439-agy. Transporte: adaptador tipado sobre a API v2, com teto por
+      execução e mensal, livro-razão e cache locais; e-mails e redes saem da
+      leitura local dos sites, sem custo. Outscraper fica como reserva.
+      Próximo passo, pedido do Nobel em 21-11-2026: busca dirigida pelo nome
+      das contas sem número ligável, para conciliar o telefone do Google na
+      lista de ligação e no CRM, dentro do teto por execução.
+
+  calcom:
+    papel: Disponibilidade e compromissos comerciais.
+    areas: [comercial/agendamento]
+    interface:
+      cli: calcom 0.0.1, oficial (@calcom/cli)
+    elpis:
+      capacidade: comercial/agendamento
+      agente: operador-agenda
+      binding: calcom-agendamento
+    plano: Free individual declarado (PLANOS_SERVICOS#calcom).
+    estado: operacional
+    nota: Ativado em 19-11-2026, com o tipo Reunião consultiva (60 min, id 7997028) em
+      cal.com/orison/reuniao-consultiva. O local é Google Meet desde 20-11-2026.
+      A captura prevista usa o bot do Fireflies.
+
+  meta-ads:
+    papel: Mídia paga.
+    areas: [comercial/inbound]
+    interface:
+      cli: meta 1.1.0, oficial (pacote meta-ads)
+    elpis:
+      capacidade: comercial/inbound
+      agente: operador-inbound
+      binding: meta-inbound-orison
+    plano: Não se aplica; BM Orison a criar (PLANOS_SERVICOS#meta-ads).
+    estado: abstraido
+
+  google-ads:
+    papel: Mídia paga de busca.
+    areas: [comercial/inbound]
+    interface:
+      mcp: oficial (googleads/google-ads-mcp)
+    estado: candidato
+    nota: Developer token a pedir ao Google (services.md).
+
+  linkedin:
+    papel: Relacionamento, publicações do Founder e sinais de prospecção.
+    areas: [comercial/outbound, comercial/inbound, comercial/parcerias]
+    interface:
+      app: Desktop PWA
+      api: Posts API oficial
+    elpis:
+      capacidade: comercial/outbound e comercial/inbound, só KB
+    estado: manual
+
+  google:
+    papel: E-mail (Gmail), calendário ligado ao Cal.com e reuniões (Meet).
+    areas: [comercial/outbound, comercial/agendamento, comercial/vendas, campo/discovery, campo/implantacao, campo/relacoes]
+    interface:
+      app: web
+      mcp: >-
+        Conectores nativos Gmail e Google Calendar no Claude e no Codex, sobre
+        os servidores MCP oficiais do Google (gmailmcp e calendarmcp, em
+        Developer Preview). O do Gmail tem 31 tools e envia, responde,
+        encaminha e exclui; o da Agenda tem 9.
+    plano: Gmail gratuito; o Meet gratuito não grava nem transcreve.
+    estado: operacional
+    elpis:
+      capacidade: comercial/crm e comercial/agendamento
+      agente: operador-crm (Gmail) e operador-agenda (Agenda)
+      binding: google-gmail-orison e google-agenda-orison
+    nota: >-
+      Decisão do Nobel em 20-11-2026: conectores nativos no lugar do projeto
+      Google Cloud e da gws da decisão 5B. Ativados em 20-11-2026 no Claude
+      Code, com a Gmail básica da Orison como titular (decisão 1B do e-mail).
+      O guarda escrita-externa classifica tool a tool: envio, resposta,
+      encaminhamento, lixeira, exclusão e spam no Gmail e toda mutação na
+      Agenda pedem autorização. Pendente: bloquear os apps Gmail e Agenda nos
+      Workers do Codex, que não têm esse guarda. O Gmail gratuito fechou a
+      busca por POP a contas novas em 2026 e encerra o "Enviar como" para
+      endereço de terceiros em janeiro de 2027. Com WhatsApp e Notion, é o
+      canal com prospect e cliente; Slack e Trello saíram (Nobel, 19-11-2026).
+
+  resend:
+    papel: Envio transacional por sistemas da Orison e consulta de estado por ID.
+    areas: [comercial/crm, comercial/vendas]
+    interface:
+      cli: Resend 2.29.0 fixada por scripts/comercial/resend.py; só leitura na ativação inicial.
+      mcp: oficial, fora do recorte inicial.
+    elpis:
+      capacidade: comercial/crm
+      agente: operador-crm
+      binding: resend-orison
+    plano: Free, conta criada pelo Nobel em 23-11-2026. MEDIR.
+    estado: operacional
+    nota: >-
+      Operacional em 23-11-2026 (rodada abstrair-cli-resend-261123): binding
+      resend-orison DENTRO pela decisão 1A, só leitura de metadados no claude.
+      Domínio envio.orison.com.br verificado em sa-east-1, registros aplicados
+      pelo Nobel via Domain Connect. Envio por sistema exige implantação e
+      chave sending_access próprias, com Reply-To na caixa profissional, e
+      concessão do Nobel. A fronteira de isolamento das chaves foi adiada.
+
+  hostinger-mail:
+    papel: Caixa profissional, leitura, organização e correspondência comercial individual.
+    areas: [comercial/crm, comercial/vendas, comercial/inbound]
+    interface:
+      api: Mail API v1 por HTTPS direto em scripts/comercial/caixa-comercial.py.
+      app: Webmail do Nobel para salvar rascunho remoto e, após os gates, enviar.
+    elpis:
+      capacidade: comercial/crm
+      agente: operador-crm
+      binding: hostinger-mail-orison
+    plano: MANTER Starter Business Email; Mail API confirmada pelo uso em 23-11-2026.
+    estado: operacional
+    nota: >-
+      Operacional em 23-11-2026: binding hostinger-mail-orison DENTRO pela
+      decisão 1A, no claude, para listar e buscar sem conteúdo, marcar e mover
+      entre pastas do atestado. Token orison-mail só da caixa
+      nobel@orison.com.br. O Nobel adiou a fronteira de isolamento e liberou a
+      leitura de conteúdo sem ela, após o ensaio de efeitos incidentais; o
+      envio segue com ele e o comercial espera a rota da nota de
+      consentimento (1B). A entrada hostinger mantém a infraestrutura e a
+      administração pelo binding hostinger-conta.
+
+  whatsapp:
+    papel: >-
+      Canal principal de conversa da Orison com prospects, clientes, equipes de
+      campo e parceiros.
+    areas: [comercial/outbound, comercial/crm, campo/discovery, campo/implantacao, campo/relacoes]
+    interface:
+      app: WhatsApp Business no celular do Nobel; chip do número da Orison a comprar
+      api: Cloud API oficial da Meta em coexistência com o app
+      mcp: oficial da Meta (whatsapp_business_tools), só para administrar templates
+    estado: planejado
+    nota: >-
+      Decisões do Nobel em 01-12-2026: 2A (Cloud API direto com a Meta, por app
+      próprio de Tech Provider; BSP sem mensalidade, como Gupshup, de
+      contingência) e 3A (mensagens transitam pela Meta e por um receptor no
+      Cloudflare Worker com retenção curta antes de chegar à estação; exceção de
+      trânsito aceita). Processo e conexões abstraídos antes do chip; ativação
+      quando o chip da Orison estiver no WhatsApp Business do celular do Nobel.
+      Só o número da Orison entra no sistema; o pessoal do Nobel fica no
+      WhatsApp comum, fora dele (Nobel, 01-12-2026). Portfólio empresarial
+      criado por perfil antigo de pessoa de confiança, que segue titular, com a
+      Orison como administradora por e-mail (3A); serve também ao Meta Ads.
+      Pendentes com o Nobel: o chip, o portfólio e o site institucional em
+      orison.com.br com razão social, CNPJ, política de privacidade e termos.
+      Grupos ficam no celular. Ficha aprovada em 01-12-2026 (1A a 8A; o
+      operador-crm concentra o WhatsApp de todas as áreas e encaminha às tasks
+      de cada uma até haver número por área); construção preparada antes do
+      chip, com binding PENDENTE.
+      Rota não oficial (dispositivo vinculado) e controle de tela descartados:
+      violam os termos e arriscam o número. Dossiê em
+      artefatos/temporarios/whatsapp/.
+
+  # Controladoria ------------------------------------------------------------
+
+  asaas:
+    papel: Cobranças, assinaturas, conciliação e NFS-e.
+    areas: [controladoria/financeiro]
+    interface:
+      api: Asaas REST v3 via scripts/controladoria/asaas.py
+      cli: Wrapper asaas para consulta humana, só leitura em produção.
+    elpis:
+      capacidade: controladoria/financeiro
+      agente: operador-controladoria
+      binding: asaas-controladoria
+    plano: Básico PJ a confirmar (PLANOS_SERVICOS#asaas).
+    estado: operacional
+    nota: >-
+      Ativado em 20-11-2026 com três chaves segregadas no bws controladoria
+      (leitura, cobrança e fiscal). Cadastro, estorno e transferência no
+      painel. A chave ampla legada sai do cofre e do Asaas pelo Nobel.
+
+  autentique:
+    papel: Assinatura eletrônica do contrato antes do acesso ao cliente.
+    areas: [controladoria/contratos, comercial/vendas]
+    interface:
+      api: Autentique GraphQL v2 via scripts/controladoria/autentique.py
+    elpis:
+      capacidade: controladoria/contratos
+      agente: operador-controladoria
+      binding: autentique-contratos
+    plano: Free, 10 documentos por mês (PLANOS_SERVICOS#autentique).
+    estado: operacional
+    nota: >-
+      Ativado em 20-11-2026 com a pasta Contratos Orison. Leitura livre;
+      envio, reenvio e bloqueio de assinaturas com concessão por uso, até a
+      cota do Free.
+
+  receita-rtc:
+    papel: >-
+      Base normativa SQLite (LC 116, NBS 2.0, CST, cClassTrib e cIndOp) e motor
+      de cálculo da Base de Cálculo Unificada, CBS e IBS da Reforma Tributária
+      na NFS-e (Regime Regular e Simples Nacional).
+    areas: [controladoria/fiscal]
+    interface:
+      cli: scripts/controladoria/rtc.py sobre SQLite local compilado das migrações oficiais da Receita Federal
+    elpis:
+      capacidade: controladoria/fiscal
+      agente: operador-controladoria
+      binding: receita-rtc-publico
+    plano: Gratuito, código aberto MIT (PLANOS_SERVICOS#receita-rtc).
+    estado: operacional
+    dados: >-
+      Local. Base normativa pública compilada em ~/.local/share/orison/controladoria/rtc.sqlite;
+      nenhuma transmissão de dado fiscal da Orison ou de cliente.
+    nota: >-
+      Decisões 1A e 1B do Nobel em 23-11-2026: compilação SQLite local em Python
+      sem dependência de Java 25/Maven, correção das issues #7, #11, #12, #19 e
+      #20 da comunidade e cálculo determinístico ADR003 (ROUND_HALF_EVEN único
+      por campo publicado). O gerador Go de DANFSE fica adiado (decisão 1A),
+      documentado na KB.
+
+  # Campo --------------------------------------------------------------------
+
+  fireflies:
+    papel: Gravar, transcrever e resumir reuniões de venda e de consultoria.
+    areas: [comercial/reunioes, campo/discovery, campo/relacoes]
+    interface:
+      api: >-
+        GraphQL (api.fireflies.ai/graphql) com token Bearer; no Free, 30
+        chamadas por minuto e 500 por dia, com os 14 primeiros dias no limite
+        do Pro
+      mcp: oficial (api.fireflies.ai/mcp), com o mesmo limite da API
+      app: >-
+        Web e robô que entra pela agenda; a extensão do Chrome grava o Meet sem
+        robô; addToLiveMeeting põe o robô em chamada avulsa (3 por 20 min).
+    plano: >-
+      Free com transcrição pelo robô sem limite e 400 minutos guardados no
+      total; Pro com 8.000 minutos. Chave FIREFLIES_API_KEY gravada pelo Nobel
+      no bws comercial-campo em 20-11-2026.
+    elpis:
+      capacidade: comercial/reunioes
+      agente: operador-crm
+      binding: fireflies-reunioes
+    estado: operacional
+    dados: >-
+      EUA. Em reunião de cliente, o Fireflies é suboperador com transferência
+      internacional, e o contrato precisa prever os dois; consentimento de
+      gravação no início (decisão 4C do Nobel, 19-11-2026). Transcrição e
+      resumo de reunião com cliente só chegam a agente em nuvem com cláusula
+      de IA com suboperadores no contrato (decisão 2A, 20-11-2026).
+    nota: >-
+      Decisão 1A do Nobel em 20-11-2026: substitui o Fathom. Ativado em
+      20-11-2026 (leitura ao vivo com o titular conferido); transcrição e
+      resumo se provam na primeira reunião gravada. Com o limite de 400
+      minutos, a Elpis tira o que importa depois de cada
+      reunião e o Nobel apaga as antigas. O modelo híbrido, com captura local
+      nas reuniões de cliente, volta com o crescimento da Orison. As reuniões
+      com equipe ficam no campo (decisão 3A).
+
+  fathom:
+    papel: Gravar, transcrever e resumir reuniões; substituído pelo Fireflies.
+    areas: [comercial/reunioes]
+    interface:
+      api: REST external/v1 e MCP oficial, no Free
+    estado: candidato
+    nota: >-
+      Fora desde 20-11-2026: o cadastro prende na tela de baixar o app desktop
+      (Mac ou Windows), mesmo pela página de configurações e com a extensão do
+      Chrome. Volta só se houver caminho web completo.
+
+  # Engenharia ---------------------------------------------------------------
+
+  github:
+    papel: >-
+      Código, revisão, issues e Actions dos repositórios da Elpis, do piloto e
+      dos clientes; registro de decisões em git.
+    areas: [engenharia/versionamento, elpis/criacao, engenharia/ciclo-de-vida, engenharia/deployment, conselho/decisoes]
+    interface:
+      cli: gh 2.105.0, oficial; sessão da conta orisoncorp no chaveiro
+      mcp: oficial, remoto, com modo somente leitura
+    elpis:
+      capacidade: engenharia/versionamento
+      agente: operador-deploy
+      binding: github-conta
+    plano: Free inferido. Sem proteção de branch em repositório privado; o Pro a US$ 4/mês libera (pendente de reconfirmação).
+    estado: operacional
+    nota: >-
+      Operacional em 21-11-2026: binding github-conta DENTRO, guarda testado e
+      leitura validada (orisoncorp, quatro repositórios). Decisões 1, 2A e 3A do
+      Nobel no mesmo dia: subtópico versionamento, escritas nos limites da ficha
+      e telemetria desligada. Push continua com o Nobel.
+
+
+  vercel:
+    papel: Deploy técnico e previews de aplicações e mocks.
+    areas: [engenharia/deployment, comercial/demos]
+    interface:
+      cli: >-
+        vercel 65.12.1, oficial, pelo guarda escrita-externa-cli; sessão local
+        da conta orisoncorp, conferida por vercel whoami em 21-11-2026
+    elpis:
+      capacidade: engenharia/deployment
+      agente: operador-deploy
+      binding: vercel-deployment
+    plano: Hobby, sem uso comercial (PLANOS_SERVICOS#vercel).
+    estado: operacional
+    nota: >-
+      Operacional em 21-11-2026: sessão local da CLI, sem token no cofre
+      (Nobel), guarda testado e leitura validada (orisoncorp, um projeto).
+
+  netlify:
+    papel: Deploy técnico e previews de aplicações e mocks.
+    areas: [engenharia/deployment, comercial/demos]
+    interface:
+      cli: >-
+        netlify 27.16.2, oficial, pelo guarda escrita-externa-cli; sessão local
+        da conta Orison AI, conferida por netlify status em 21-11-2026
+    elpis:
+      capacidade: engenharia/deployment
+      agente: operador-deploy
+      binding: netlify-deployment
+    plano: Free com 300 créditos; ao esgotar, todos os projetos pausam (PLANOS_SERVICOS#netlify).
+    estado: operacional
+    nota: >-
+      Operacional em 21-11-2026: sessão local da CLI, sem token no cofre
+      (Nobel), guarda testado e leitura validada (Orison AI, sem sites).
+
+  cloudflare:
+    papel: >-
+      DNS, Pages e Workers, Tunnel e Access para expor instância local, R2 para
+      backup e Email Routing.
+    areas: [engenharia/deployment, engenharia/seguranca, comercial/demos, comercial/inbound]
+    interface:
+      cli: >-
+        cf 1.0.0-beta.26, oficial em beta, gerada da OpenAPI; descoberta por
+        cf cli search; a ajuda grava ~/.config/cloudflare/state.json. Wrangler
+        e cloudflared ausentes. Sessão local conferida por cf user get em
+        21-11-2026.
+      mcp: oficial, remoto (mcp.cloudflare.com)
+    elpis:
+      capacidade: engenharia/infraestrutura
+      agente: operador-deploy
+      binding: cloudflare-conta
+    plano: >-
+      PENDENTE declarar conta. O Free admite uso comercial: Pages, Workers com
+      100 mil requisições/dia, R2 com 10 GB e Zero Trust até 50 usuários.
+      Workers Paid a US$ 5/mês.
+    estado: operacional
+    nota: >-
+      Decisões de 21-11-2026: 1A migração DNS com concessão por passo; 2A Pages
+      para sites e demos comerciais; 3A cloudflared oficial com versão fixada no
+      primeiro túnel; 4A init, build e dev locais livres. Operacional em
+      21-11-2026: binding DENTRO, guarda testado e leitura validada (sem zonas).
+      DNS de orison.com.br migrado no mesmo dia, com a zona ativa às 18:00; o
+      Nobel testou o e-mail do domínio em 23-11-2026, com sucesso.
+      Tunnel com Access entra nesta rodada (decisão 5B). O Email Routing perdeu
+      a função com a caixa do domínio contratada na Hostinger (20-11-2026). O
+      Registrar não aceita .br; domínio .br fica no Registro.br com o DNS
+      apontado.
+
+  hostinger:
+    papel: >-
+      Todos os recursos da conta pela CLI: VPS, domínios, DNS, hospedagem,
+      deploy, preview e administração de e-mail. Pelo Nobel em 21-11-2026, o uso
+      é sobretudo de engenharia; o e-mail é a menor parte.
+    areas: [engenharia/infraestrutura, engenharia/deployment, comercial/inbound]
+    interface:
+      cli: >-
+        hostinger 5.3.0, oficial (api-cli), pelo shim escrita-externa-cli com
+        identidade de três palavras; sessão OAuth local do Nobel, sem token.
+      mcp: oficial, fora do recorte por não ampliar a cobertura da CLI.
+      api: Administração desta entrada. A Mail API da caixa está na entrada hostinger-mail.
+    elpis:
+      capacidade: engenharia/infraestrutura
+      agente: operador-deploy
+      binding: hostinger-conta
+    plano: Starter Business Email e domínio até 16-11-2027, sem renovação automática; nenhuma VPS ou hospedagem observada.
+    estado: operacional
+    nota: >-
+      Operacional em 21-11-2026: binding hostinger-conta DENTRO, guarda testado e
+      leitura validada (domínio, DNS, billing e VPS).
+      Decisão 1B do Nobel em 20-11-2026: a caixa do domínio fica na Hostinger,
+      o que tira a função do Email Routing da decisão 5B; Google Workspace fica
+      fora por ora. Na rodada de 21-11-2026 o Nobel decidiu 1B (subtópico
+      engenharia/infraestrutura separado de deployment), 2A (12 escritas
+      reversíveis sem concessão) e 3A (ler e enviar e-mail na rodada do Resend).
+      Desde 21-11-2026 o DNS está na Cloudflare (decisão 1A); a sobreposição com
+      Vercel e Netlify em hospedagem se resolve por produto contratado.
+
+  aws:
+    papel: 'Exceções online com dado no Brasil (sa-east-1): S3, SES e Transcribe pt-BR.'
+    areas: [engenharia/deployment, engenharia/seguranca, campo/discovery]
+    interface:
+      cli: >-
+        aws 2.37.4, oficial; sem credencial local em 21-11-2026 (NoCredentials):
+        falta aws login ou SSO pelo IAM Identity Center
+      mcp: oficial (servidor gerenciado e awslabs)
+    plano: >-
+      PENDENTE declarar conta. Conta criada desde 15-07-2025 tem até US$ 200 de
+      créditos por 6 meses; depois, pagamento por uso.
+    estado: instalado
+    nota: >-
+      Claude no Bedrock em sa-east-1 só por inferência entre regiões, com
+      processamento fora do Brasil. Adiada pelo Nobel em 21-11-2026: fora das
+      fases iniciais, sai da fila.
+
+  supabase:
+    papel: Banco, autenticação e armazenamento hospedados para aplicações da Orison.
+    areas: [engenharia/deployment]
+    interface:
+      cli: >-
+        supabase 2.107.0, oficial; a stack local exige Docker, ausente. Sessão
+        local conferida por supabase projects list em 21-11-2026
+      mcp: oficial, remoto, com read_only e project_ref
+      api: Management API por HTTPS direto (scripts/engenharia/supabase-deployment.py)
+    elpis:
+      capacidade: engenharia/deployment
+      agente: operador-deploy
+      binding: supabase-deployment
+    plano: >-
+      Free; projeto Orison em us-east-1, ACTIVE_HEALTHY na leitura de
+      01-12-2026. O Free pausa após 7 dias sem consulta ao banco; Pro a US$
+      25/mês.
+    estado: operacional
+    nota: >-
+      Decisão do Nobel em 01-12-2026 (5B): abstração completa até o binding
+      operacional, mantendo o Free. Ficha: leitura do projeto por HTTPS direto
+      com PAT granular; pausar e retomar ficam reservados por concessão. Planos
+      aceitos em 01-12-2026: MANTER Free; Pro só quando uma aplicação não puder
+      pausar.
+    dados: sa-east-1 disponível. Dado de cliente fica local por padrão; hospedado só por exceção declarada.
+
+  bitwarden:
+    papel: Cofre e injeção de segredos por nome de variável.
+    areas: [engenharia/seguranca]
+    interface:
+      cli: secret-run com bw 2026.11.0 e bws 2.1.0 oficial no Linux x86_64
+    elpis:
+      capacidade: engenharia/seguranca
+      agente: arquiteto-ativos
+      binding: bitwarden-cofre-maquina
+    plano: >-
+      bws Free com 2 usuários, 3 projetos e 3 contas de máquina. Teams, a US$ 6
+      por usuário/mês, só no primeiro segredo de cliente ou por auditoria.
+    estado: operacional
+    nota: >-
+      Um projeto por área (comercial e campo, controladoria, engenharia), cada
+      um com uma conta de máquina só de leitura. O token inicial da área entra
+      pelo secret-run com o cofre desbloqueado; partida autônoma só quando
+      houver job sem o Nobel. Ativado em 20-11-2026 (ceiling DENTRO; auditoria
+      por secret-run --auditar). O catálogo é PLANOS_SERVICOS#bitwarden-sm.
+
+  motores:
+    papel: Chiefs e Workers da Elpis (Claude Code, Codex e AGY) sob o roteador handoff.
+    areas: [elpis/criacao]
+    interface:
+      cli: claude, codex e agy; registro em ~/.config/orison/motores.json
+    estado: infra
+    nota: O AGY não recebe material estratégico nem dado de cliente.
+
+  testsprite:
+    papel: >-
+      Testes automatizados com IA das aplicações entregues, inclusive o reteste
+      das proibições afetadas depois de mudança.
+    areas: [engenharia/seguranca]
+    interface:
+      cli: >-
+        testsprite 0.16.0, oficial; chave no perfil local, workspace Orison
+        (owner), conferida por testsprite doctor em 21-11-2026. A skill de
+        verificação para agentes não está instalada.
+      api: fachada /api/cli/v1 por HTTPS direto (scripts/engenharia/testes-aplicacoes.py)
+    elpis:
+      capacidade: engenharia/seguranca
+      agente: arquiteto-ativos
+      binding: testsprite-orison
+    plano: PENDENTE declarar (testsprite usage mostra crédito e plano).
+    estado: abstraido
+    nota: >-
+      Papel e área definidos pelo Nobel em 19-11-2026. Em 01-12-2026 o Nobel o
+      fez rota primária de testes (ficha 1A 2A 3A: HTTPS direto com três
+      leituras, chave dedicada de leitura, workspace próprio e projeto
+      sintético, só metadados na primeira etapa), com Playwright ou equivalente
+      local como rota secundária. Planos aceitos: Free com 150 créditos por mês;
+      dados do alvo vão a servidores nos EUA sem DPA, então aplicação de cliente
+      exige contrato antes. Chave TESTSPRITE_API_KEY no cofre; ativação com o
+      primeiro app a testar (Nobel, 01-12-2026, 2A).
+
+  playwright:
+    papel: >-
+      Rota secundária de testes de aplicações, local e sem envio de dados, ao
+      lado do TestSprite (decisão do Nobel em 01-12-2026: várias portas
+      abertas).
+    areas: [engenharia/seguranca]
+    interface:
+      cli: PENDENTE (Playwright ou equivalente, escolhido na rodada)
+    plano: Código aberto, sem custo de licença.
+    estado: candidato
+
+  # Candidatos da segunda rodada REA, registrados em 11-12-2026.
+  # Origem comum: ~/Palantir/pesquisas/foundry-aip/relatorios/segunda-rodada-rea-2026-12-10.md
+  # Seção 2: propostas, classe O.
+  # O estado candidato cobre as superfícies propostas, sem atestar adoção,
+  # instalação, binding ou operação. SDK como classe de interface e sua
+  # precedência, ao lado da CLI, foram decididos pelo Nobel em 11-12-2026
+  # (regras no cabeçalho).
+
+  piloto:
+    papel: >-
+      Contrato e SDK por conta, Ontology em código, gateway de modelos e
+      empacotamento com canais, propostos para o repositório do produto.
+    areas: [engenharia/ontologia, engenharia/deployment]
+    interface:
+      api: Contrato OpenAPI do piloto; faces de modelos OpenAI e Anthropic como referência do gateway.
+      sdk: Cliente gerado por conta a partir do contrato OpenAPI; gerador a definir.
+    estado: candidato
+    nota: >-
+      Origem: segunda rodada REA, seção 2, registrada em 11-12-2026 (classe O;
+      caminho no comentário comum). Repositório: ~/Orison/Engenharia/piloto.
+      Conjure e OSDK motivam o contrato e o cliente gerado; @osdk/maker e
+      Ontology IR motivam definições em código e IR versionado. Ontology as
+      code é padrão aplicado ao piloto, sem software separado escolhido.
+      LMS motiva gateway no ambiente do cliente; implementação a definir, sem
+      escolha de produto por analogia. SLS e release channels motivam imagem
+      OCI, manifesto com faixas de compatibilidade e canal por conta; OCI é
+      padrão, sem escolha de runtime ou registry nesta entrada. A decisão 1B
+      do Nobel em 11-12-2026 manda construir e testar o motor já no piloto,
+      conforme seu AGENTS.md e docs/servidor-e-frota.md; não adota por si só
+      todos os candidatos desta entrada nem abre control plane na Elpis.
+
+  sqlite:
+    papel: Twin local de engenharia do piloto, com dados sintéticos e seeds.
+    areas: [engenharia/ontologia]
+    interface:
+      sdk: Biblioteca SQLite usada pelo piloto para banco sintético local.
+    estado: candidato
+    nota: >-
+      Origem: segunda rodada REA, seção 2, registrada em 11-12-2026 (classe O;
+      caminho no comentário comum). Análogo: servidor local de teste da
+      Ontology em SQLite com seeds. Candidatura restrita ao twin sintético,
+      sem reclassificar os usos existentes de SQLite nem provar produção.
+
+  msw:
+    papel: Mock de rede no frontend para o twin local de engenharia.
+    areas: [engenharia/ontologia]
+    interface:
+      sdk: Mock Service Worker (MSW) no frontend do piloto.
+    estado: candidato
+    nota: >-
+      Origem: segunda rodada REA, seção 2, registrada em 11-12-2026 (classe O;
+      caminho no comentário comum). Análogo: @osdk/faux sobre MSW. Complementa
+      SQLite sintético; teste verde no mock não comprova autorização real.
+
+  ai-sdk:
+    papel: Interface de provider para IA no aplicativo do cliente.
+    areas: [engenharia/ontologia]
+    interface:
+      sdk: Interface de provider do AI SDK, sem escolha de provedor de modelo.
+    estado: candidato
+    nota: >-
+      Origem: segunda rodada REA, seção 2, registrada em 11-12-2026 (classe O;
+      caminho no comentário comum). Análogo: @osdk/aip-core sobre o AI SDK.
+      O gateway continua no ambiente do cliente, registrado na entrada piloto;
+      esta biblioteca não concede autoridade nem comprova esse gateway.
+
+  cosign:
+    papel: Assinatura e verificação de releases, com proveniência e SBOM.
+    areas: [engenharia/seguranca, engenharia/deployment]
+    interface:
+      cli: cosign com chave própria e verificação offline por bundle.
+    estado: candidato
+    nota: >-
+      Origem: segunda rodada REA, seção 2, registrada em 11-12-2026 (classe O;
+      caminho no comentário comum). Análogo: in-toto e assinatura de binários.
+      SLSA (proveniência) e CycloneDX (SBOM) são padrões associados, sem
+      ferramentas geradoras escolhidas. O contrato docs/servidor-e-frota.md do
+      piloto exige chave própria, sem keyless nem envio ao log público do
+      Sigstore; nenhuma chave é criada ou consultada por este registro.
+
+  yjs:
+    papel: Sincronização offline somente quando houver requisito real.
+    areas: [engenharia/ontologia]
+    interface:
+      sdk: Yjs; transporte e persistência a definir se o requisito existir.
+    estado: candidato
+    nota: >-
+      Origem: segunda rodada REA, seção 2, registrada em 11-12-2026 (classe O;
+      caminho no comentário comum). Análogo: PACK/Yjs. Não autoriza escrita
+      offline; políticas de conflito e rejeição exigem definição anterior.
+
+  opentelemetry:
+    papel: Instrumentação de saúde para telemetria mínima da instância.
+    areas: [engenharia/deployment]
+    interface:
+      sdk: OpenTelemetry restrito a saúde, com saída opcional e campos limitados.
+    estado: candidato
+    nota: >-
+      Origem: segunda rodada REA, seção 2, registrada em 11-12-2026 (classe O;
+      caminho no comentário comum). Análogo: Reported State do Apollo.
+      Telemetria mínima é o padrão; OpenTelemetry é o software candidato que
+      o implementa. O contrato docs/servidor-e-frota.md do piloto limita a
+      saída a identificador pseudônimo, versão, digest, estado, hora e erro
+      categorizado, sem dado de negócio. Não reabre serviços de observabilidade
+      adiados nem comprova coleta ativa.
+
+# Adiados até haver aplicação entregue a cliente: Sentry (erros), Grafana Cloud
+# (observabilidade com região em São Paulo), Langfuse (rastreio de LLM) e
+# Trigger.dev (jobs longos). Pesquisa de 19-11-2026.

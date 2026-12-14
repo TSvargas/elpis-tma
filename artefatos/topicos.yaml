@@ -1,0 +1,216 @@
+# Registro de tópicos da Elpis
+#
+# Tópico é a pasta intermediária de kb/, tasks/, workflows/ e scripts/:
+# kb/{topico}/{subtopico}/, tasks/{topico}/[{subtopico}/]{id}.md,
+# workflows/{topico}/[{subtopico}/]{id}.yaml (DEFINE em define/ ao lado) e
+# scripts/{topico}/. Agentes e commands não
+# têm tópico.
+#
+# Tópico não é departamento: agrupa ativos por função no loop do Gate A
+# (MAP-GA-CC-A) para navegação. Não concede autoridade, não define dono e não
+# substitui as quatro lentes (DC-GA-003). Um agente pode ser dono de ativos em
+# vários tópicos. Integrações ficam em contracts/INTEGRATION_CONTRACTS.yaml;
+# domínios de KB, em kb/_index.yaml.
+#
+# Tópico novo, renomeado ou removido é decisão do Nobel. O validador recusa
+# ativo em pasta que não esteja aqui.
+#
+# Subtópico é a subdivisão funcional dentro do tópico (decisão do Nobel em
+# 20-10-2026) e é uma pasta: kb/{topico}/{subtopico}/,
+# tasks/{topico}/{subtopico}/{id}.md, workflows/{topico}/{subtopico}/{id}.yaml
+# e o DEFINE em workflows/{topico}/{subtopico}/define/{id}.md. A pasta é a fonte
+# do subtópico; não há campo no frontmatter. Ids e commands não mudam com ele.
+# O id de subtópico é único na Elpis inteira, como o domínio de KB, e `define`
+# é reservado. Subtópico nasce com a unidade que fixa a fronteira dele
+# (F-GA-02-18): tópico sem subtópico registrado é permitido, e os ativos dele
+# ficam na pasta do tópico até lá. A pasta substituiu o campo em 21-10-2026,
+# quando o gatilho registrado ocorreu (Engenharia com 18 tasks e atrito
+# relatado pelo Nobel).
+#
+# Por que o registro existe (lacuna apontada pelo Simplicity Gate em
+# 20-10-2026): sem esta lista, o validador não distingue um tópico de um erro
+# de digitação ou de uma pasta criada sem decisão. Benefício: a divisão muda
+# num lugar só e nenhuma subárea nasce por acidente. Owner do custo: o Nobel
+# decide os tópicos; o arquiteto-ativos mantém este arquivo e o validador.
+
+version: "1.22"
+last_updated: "2026-12-13"
+
+topicos:
+  conselho:
+    nome: Conselho
+    escopo: "Por que e quanto: constituição, doutrina, doutrina da seleção, economia e finanças."
+    # A DR-09 saiu daqui para comercial/design por decisão do Nobel em
+    # 30-10-2026; a definição de categoria (DC-GA-024) continua em doutrina.
+    # A DR-10 entrou como competencia-decisoria em 02-11-2026 (nome escolhido
+    # pela conversão a pedido do Nobel, que achou "decisao" vago). Os gates
+    # dela rodam com os agentes existentes, sem agente próprio.
+    fontes: [DR-00.1, DR-01, DR-10, DR-12]
+    subtopicos:
+      constituicao:
+        nome: Constituição
+        escopo: "Loop causal, quatro lentes, três unidades e os gates constitucionais."
+        fontes: [DR-00.1]
+      doutrina:
+        nome: Doutrina
+        escopo: "Doutrina como decisão, Selection Function, expansão, trabalho humano e horizonte longo."
+        fontes: [DR-01]
+      competencia-decisoria:
+        nome: Competência decisória
+        escopo: "Gate de Conversão Organizacional e Decision Rights (DR-10): lista de decisões materiais com competência, executor, verificador, registro, fallback e sustentação no lugar de organograma; função, executor e authority distintos; verificação independente por risco e competência, sem dupla assinatura universal; release separado de Action; indisponibilidade do Founder por Action; economia da divergência de versões; outcome validado pelo cliente. Registra decisões e as suas autoridades, não cargos. Analítico até o Gate B (DC-GC-10-020): não implanta política, contrato nem campo obrigatório, não mantém os contracts da Ontology nem a memória futura da DR-11. Competência é a palavra da fonte (MAP-GC-10-A), não os rights técnicos da DR-03."
+        fontes: [DR-10]
+
+  comercial:
+    nome: Comercial
+    escopo: "Qual conta: aquisição, operação da Selection Function, proposta e conversão."
+    # O subtópico design saiu da conversão Palantir em 07-11-2026, por decisão
+    # do Nobel: a fonte dele passou a ser o Orison Design System.
+    fontes: [DR-07, DR-08, Orison Design System]
+    # Geração de demanda (DC-GC-07-002: problema próprio, com as pesquisas de
+    # inbound e outbound, como Full Sales System e Predictable Revenue) e
+    # contratação pública (DR-08) ficam fora de `venda`: nascem como irmãos
+    # quando a pesquisa de demanda ou a conversão da DR-08 fixarem a fronteira,
+    # por decisão do Nobel (29-10-2026). A DR-08 não será convertida por ora
+    # (Nobel, 02-11-2026): o gate que torna B2G viável na Orison está distante;
+    # ela fica no Notion e em ~/Palantir para conversão futura. As bases
+    # comerciais externas, com The Behaviour Ops Manual à frente, têm a porta
+    # em kb/comercial/venda/index.md; a fronteira delas se decide depois de
+    # lida a obra.
+    # Prospecção aprovada em 09-11-2026; renomeada outbound em 10-11-2026.
+    # Inbound aprovado na mesma data; doutrina ampla segue pendente.
+    subtopicos:
+      agendamento:
+        nome: Agendamento
+        escopo: Disponibilidade e compromissos individuais no comercial; sem CRM.
+          Subtópico aprovado pelo Nobel em 09-11-2026, decisão 1A.
+        fontes: [Nobel 1A/2A em 09-11-2026, Cal.com CLI oficial 0.0.1]
+      crm:
+        nome: CRM
+        escopo: Registro de contas, contatos, pipeline e próximas ações da Orison.
+          Gates comerciais permanecem em comercial/venda. Subtópico aprovado
+          pelo Nobel em 20-11-2026.
+        fontes: [Nobel em 20-11-2026, estrutura do CRM no Notion]
+      reunioes:
+        nome: Reuniões
+        escopo: Recuperação de registros de reuniões comerciais da conta própria
+          para follow-up. Reuniões com equipe ficam no Campo, com task própria.
+        fontes: [Nobel 3A em 20-11-2026, Fathom REST external/v1]
+      venda:
+        nome: Venda
+        escopo: "Gate de Conversão Comercial (DR-07): seleção comercial privada, descoberta consultiva, mock neutro, proposta, compromisso pago com checkpoint de viabilidade antes do build e economia da relação em SUSTAIN, DEEPEN e LEARN, com a hora do Founder valorada. Pagar não tira do cliente access, meaning, authority nem adoption."
+        fontes: [DR-07]
+      design:
+        nome: Design, apresentação e narrativa
+        escopo: "Como a Orison se mostra: a norma institucional vigente (Orison Design System, com a versão só no catálogo), o catálogo de Design Systems abstraídos por superfície em ~/Orison/Tatico/marketplace-design/ (incluindo o DS cursor para Terminais, CLI e Agentes de IA), logo v3, F17, acentos cursor R02 e as regras transversais de evidência da Orison para peças e interfaces. Marca separada de estado, risco e evidência; estágio de evidência em toda peça; demo honesta; loop visível com a falha aberta; teste com operador no celular; design como custo de adoption; narrativa decision-first. Alcança superfícies operacionais sem tirar do cliente authority nem meaning; mudança visual nasce no catálogo de DSs, não aqui. Inclui consumo do Marketplace de Design por manifesto e montagem de instância fora dela, no destino concedido por quem conduz; departamento só no conteúdo ou etiqueta, nunca como pasta ou campo departamental."
+        fontes: [Orison Design System, DS cursor (Orison), "AGENTS.md do Marketplace de Design e decisão do Nobel 1A 2A 3A 4A em 28-11-2026"]
+
+      inbound:
+        nome: Inbound
+        escopo: Atração e aquisição receptiva; recorte inicial de mídia paga com
+          Meta Ads como adaptador. Não equivale a toda mídia paga nem implementa
+          conteúdo, SEO ou automação de marketing. Nome aprovado em 10-11-2026.
+        fontes: [Nobel em 10-11-2026, Meta Ads CLI 1.1.0]
+      outbound:
+        nome: Outbound
+        escopo: "Descoberta, shortlist e enriquecimento seletivo com orçamento; não altera a doutrina de demanda nem os gates de venda. Apollo é adaptador; decisão 1A do Nobel em 09-11-2026, renomeada outbound em 10-11-2026."
+        fontes: ["Nobel, 09-11-2026", "Apollo CLI 2.1.0"]
+      valor-do-problema:
+        nome: Valor do problema
+        escopo: "Estimativa do valor do problema da conta por cadeia causal, da pesquisa pré-reunião ao resultado: catálogo de cadeias por CNAE e área, variáveis com faixa e procedência, classes que não se somam e reconciliação com baseline e resultado pela mesma fórmula. Não define preço nem captura, não fixa threshold (checkpoint e First Loop Contract) nem valida outcome (cliente). Subtópico aprovado pelo Nobel em 25-11-2026, decisão 1A."
+        fontes: ["Nobel, cartão 1A e decisões 1A e 2A de 25-11-2026", "DR-07 e DR-04 convertidas", "prior de mercado da Nova Orison"]
+
+  campo:
+    nome: Campo
+    escopo: "O loop com o cliente: deployment, adoption, outcome, sustain operacional e aprendizado de campo."
+    fontes: [DR-04, DR-05]
+    subtopicos:
+      implantacao:
+        nome: Implantação
+        escopo: "Deployment lifecycle (DR-04): first loop, cobertura institucional, prontidão, ação operacional, production, adoption, outcome e feedback. As quatro funções institucionais pertencem ao cliente."
+        fontes: [DR-04]
+      funcoes:
+        nome: Funções de campo
+        escopo: "Field System (DR-05): as três funções (Consultative/Field, Engineering, Productization), a fronteira cliente × humano Orison × sistema Orison, codificabilidade, aprendizado de campo, promoção seletiva e operação pelo cliente. Funções de campo, não as Functions da Ontology (DR-03). Access, meaning, authority e adoption pertencem ao cliente."
+        fontes: [DR-05]
+
+  controladoria:
+    nome: Controladoria
+    escopo: Operação de recebíveis, conciliação, documentos fiscais e formalização contratual da Orison.
+    fontes: ["Nobel, 20-11-2026"]
+    subtopicos:
+      financeiro:
+        nome: Financeiro
+        escopo: Cobranças, assinaturas, conciliação e NFS-e na conta própria.
+        fontes: ["Nobel, 20-11-2026", "Asaas API v3"]
+      contratos:
+        nome: Contratos
+        escopo: Formalização de contratos próprios por assinatura eletrônica.
+        fontes: ["Nobel, 20-11-2026", "Autentique GraphQL v2"]
+      fiscal:
+        nome: Fiscal
+        escopo: >-
+          Enquadramento LC 116, NBS, CST, cClassTrib e cIndOp, base de cálculo
+          unificada e simulação de CBS e IBS da Reforma Tributária (LC 214/2025,
+          LC 227/2026 e NT 2026.005) na conta própria.
+        fontes: ["Nobel, 23-11-2026", "ReceitaFederal/calculadora-rtc-regime-regular 1.7.2", "ReceitaFederal/calculadora-rtc-simples-nacional 1.0.2"]
+
+  engenharia:
+    nome: Engenharia
+    escopo: "A máquina: representação, engine e toolchain, stewardship técnico e Productization. A camada de criação e a saúde da própria Elpis ficam no tópico elpis."
+    fontes: [DR-02, DR-03, DR-06, DR-11, DR-13]
+    subtopicos:
+      arquitetura:
+        nome: Arquitetura
+        escopo: "Arquitetura funcional mínima: sistema convergente, loop funcional, composição, promoção e nomes."
+        fontes: [DR-02]
+      ciclo-de-vida:
+        nome: Ciclo de vida
+        escopo: "Ciclo de vida dos artifacts (DR-06): classificação nos três eixos, ownership e stewardship técnico, specificity legítima, External Binding e promoção até o gate final. Artifact Lifecycle, não o Deployment Lifecycle da DR-04 (campo/implantacao). Stewardship técnico não concede authority sobre o meaning do cliente."
+        fontes: [DR-06]
+      ontologia:
+        nome: Ontology
+        escopo: "Ontology como protocolo operacional (DR-03): linguagem, contracts técnicos, gates e Template v0. O canon será a Ontology em código; a semântica de cada cliente pertence ao cliente."
+        fontes: [DR-03]
+      conversao:
+        nome: Conversão Palantir
+        escopo: "Ferramentas e mapas da conversão do Programa Palantir; intermediário, sai quando a conversão terminar."
+        fontes: []
+
+      deployment:
+        nome: Deployment técnico
+        escopo: "Deploy, alvo, preview e diagnóstico técnico de aplicações Orison; Vercel e Netlify são adaptadores, não domínios. Hospedagem Hostinger (up, Git e Node.js) e projetos Docker na VPS são adaptadores quando houver produto contratado. Não substitui o deployment operacional de campo/implantacao. Decisão do Nobel em 08-11-2026."
+        fontes: ["Nobel, 08-11-2026", "Vercel CLI 65.12.1", "Netlify CLI 27.16.2"]
+      infraestrutura:
+        nome: Infraestrutura
+        escopo: "Ambiente de entrega da Orison na conta própria: VPS, domínios, DNS e acesso, incluindo chaves, firewall, backups e snapshots. Hostinger é adaptador, não domínio; deploy de software sobre o ambiente fica em engenharia/deployment. Decisão do Nobel em 21-11-2026."
+        fontes: ["Nobel, 21-11-2026", "Hostinger CLI 5.3.0"]
+      versionamento:
+        nome: Versionamento
+        escopo: "Versionamento de código e colaboração nos repositórios da Orison: repositórios, branches, pull requests, revisão, issues, projetos, Actions e releases. GitHub é adaptador; versão dos ativos da Elpis pertence à criação e deploy a engenharia/deployment. Decisão do Nobel em 21-11-2026."
+        fontes: ["Nobel, 21-11-2026", "GitHub CLI 2.105.0"]
+      seguranca:
+        nome: Segurança
+        escopo: Injeção de segredos, guarda da CLI e validação da credencial no processo consumidor.
+        fontes: ["Nobel, 20-11-2026"]
+      digitaltwin:
+        nome: Digital Twin e interfaces 3D
+        escopo: "Escolha da vista espacial e dos elementos de uma decisão, identidade, validade, simulação reversível e comparação com 2D. Engenharia de cenas WebGL2, modelagem, materiais, luz, movimento, interação, desempenho e auditoria. A norma visual e os gates de evidência comercial ficam em comercial/design."
+        fontes: ["Nobel, 09-12-2026 e 13-12-2026", "Marketplace de Design · tag 3d (446ecdb, cbe4026, a873351)"]
+      engenharia-reversa:
+        nome: Engenharia reversa
+        escopo: "Entender software entregue sem o código-fonte: identidade do alvo, análise estática de artefatos, observação de execução autorizada, comparação de versões e achados ligados a evidência. REA é adaptador, não domínio. Não cobre remoção de DRM, licença, autenticação ou outra proteção técnica, nem cópia de código protegido. Subtópico proposto por contribuição em 13-12-2026; a decisão é do Nobel."
+        fontes: ["Ficha engenharia-reversa v2, 13-12-2026", "rea-agents 6.7.0"]
+
+  elpis:
+    nome: Elpis
+    escopo: "A instância primária da Elpis, a da própria Orison, cuidando de si: a camada de criação de ativos e a saúde do harness, a caminho da promoção a Dark Factory. Fora do loop do Gate A: é a máquina que o executa. Instâncias em plataformas de clientes ficam fora. Decisão do Nobel em 09-12-2026."
+    fontes: ["Nobel, 09-12-2026"]
+    subtopicos:
+      criacao:
+        nome: Criação de ativos
+        escopo: "A camada de criação: classificar, criar e validar ativos da Elpis."
+        fontes: []
+      saude:
+        nome: Saúde do harness
+        escopo: "Saúde da instância primária contra context rot e doc rot: checagem por dimensão, jardinagem por regra e as provas das fases de promoção a Dark Factory. Decisão do Nobel em 09-12-2026."
+        fontes: ["Nobel, 09-12-2026"]

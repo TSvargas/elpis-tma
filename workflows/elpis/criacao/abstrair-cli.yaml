@@ -1,0 +1,143 @@
+id: abstrair-cli
+name: Abstrair CLI
+version: v8
+description: >-
+  Incorpora um software à capacidade funcional da Orison e entrega seu binding
+  com guarda de escrita testado e conexão validada.
+argument-hint: "[software e necessidade operacional]"
+conductor: arquiteto-ativos
+define_ref: workflows/elpis/criacao/define/abstrair-cli.md
+mode: interactive
+steps:
+  - id: inventariar
+    executor: worker
+    perfil: profundo
+    agent: arquiteto-ativos
+    inline: true
+    escopo: ["artefatos/temporarios/{dossie}"]
+    does: >-
+      Um dossiê e um handoff por software: rodada com mais de um abre um
+      inventário para cada. No wf, --entrada dossie=ID dá escrita só ao dossiê.
+      Antes de capturar, declara a função e o recorte de famílias, endpoints ou
+      tools. Prioriza CLI que cubra a função: confere executável, versão e
+      efeitos, captura ajuda com HOME e diretórios XDG temporários, respeitando
+      a autorização para escrita local, e usa descoberta própria quando existir
+      (cf cli search). A ajuda do cf grava estado. Considera MCP só se a CLI
+      não cobrir a função ou não servir ao uso; para API, consulta os endpoints
+      do recorte via OpenAPI ou llms.txt. Captura no dossiê em bruta/ e registra
+      invocações, fontes, hashes, aliases, divergências e limites. Sem chamadas
+      operacionais nem acesso a credenciais. Transporte que leva credencial em
+      cabeçalho passa por ensaio offline, com dublê: a ficha só propõe a pilha
+      HTTP que descarta Authorization em redirecionamento para outra origem
+      (subdomínio, porta ou esquema).
+    outputs: [recorte, dossie, inventario, manifesto-de-captura]
+    gate: "Recorte declarado antes da captura; cobertura reconciliada com fontes e artefatos, com versão ou revisão, erros e lacunas explícitos"
+    on_fail: escalate
+  - id: planos
+    executor: chief
+    perfil: padrao
+    agent: arquiteto-ativos
+    task: tasks/elpis/criacao/avaliar-plano-servico.md
+    does: >-
+      Pesquisa limites de todos os planos, distingue plano anunciado, declarado
+      e observado, mapeia acesso e custo por família e calcula cenários.
+      Prioriza otimização do plano vigente. Não consulta conta nem compra.
+      Entrega fontes, datas e os JSONs de entrada e resultado de cada cenário,
+      ou identifica os dados ausentes e as conclusões que continuam pendentes.
+    outputs: [matriz-de-planos, limites-e-lacunas, parecer-economico]
+    gate: "O Chief condutor confere fontes, datas, plano vigente, acesso, quota e custo. Recalcula cada cenário pela task e compara o resultado entregue, ou verifica a lacuna declarada. Registra aceite ou devolução antes de classificar."
+    on_fail: escalate
+  - id: classificar
+    executor: human
+    mecanismo: scripts/engenharia/validar-ativos.py
+    agent: arquiteto-ativos
+    task: tasks/elpis/criacao/classificar-ativo.md
+    does: >-
+      Mapeia operações a resultados e funções naturais, reutiliza ativos,
+      separa transporte de papel e avalia skills apenas se houver lacuna.
+      Inclui retenção, destinos, matriz de planos e parecer econômico na ficha.
+      Registra transporte e motivo, tipo e escopo da credencial mínima, nome do
+      item no Bitwarden quando aplicável, rascunho da seção do guarda e base de
+      authority (decisão 2A para conta própria ou delegação do cliente). A
+      classificação de cada identidade da CLI (leitura, escrita sem concessão,
+      reservado) vai por extenso, sem reticências, em anotacoes/classificacao.md;
+      a ficha pode resumir, a classificação não.
+      Fornecedor sem conta da Orison só tem a ficha aprovada depois que o
+      Nobel cria a conta e chega à página da chave na estação; cadastro que
+      exige app sem versão para o sistema da estação devolve a ficha.
+    outputs: [ficha-aprovada, mapa-funcional, classificacao-completa]
+    gate: "Nobel aprova a ficha com destinos, transporte justificado, plano de credencial sem valor, rascunho do guarda e base de authority explícita; fornecedor novo com conta criada e página da chave acessível na estação"
+    on_fail: return_to:classificar
+  - id: construir
+    executor: chief
+    perfil: padrao
+    mecanismo: scripts/engenharia/validar-ativos.py
+    agent: arquiteto-ativos
+    inline: true
+    does: >-
+      Entrega a ficha aprovada ao Execution Workflow criar-capacidade pelo
+      contrato HC-ABSTRAIR-CRIAR. Conduz suas tasks nativas e aguarda retorno;
+      a aprovação já registrada não se repete. A construção roda num worktree
+      em HEAD, com cópia do dossiê; na integração, arquivo alterado também no
+      checkout principal entra por git merge-file, projeções e recibo são
+      regenerados e --conferir-entrega roda no principal. Antes de credenciar,
+      o condutor incorpora o retorno e atualiza a entrada do software e a fila
+      em artefatos/tech-stack.yaml, com estado abstraido para binding pendente.
+    outputs: [ativos-duraveis, registro, evidencias-de-validacao, entrada-tech-stack]
+    gate: "Retorno de criar-capacidade com 0 erro, commands, projeções e registro conferidos; cobertura aceita pelo condutor e entrada do software atualizada"
+    on_fail: escalate
+  - id: credenciar
+    executor: human
+    agent: arquiteto-ativos
+    inline: true
+    does: >-
+      O Nobel cria ou confirma a credencial mínima aprovada ou faz o login
+      nativo, e declara a titularidade da conta. O condutor registra apenas a
+      referência e a evidência de escopo, sem fazer login ou ler valores ou o
+      cofre.
+    outputs: [credencial-confirmada, titularidade-declarada]
+    gate: "Nobel confirma credencial ou login, escopo compatível com a ficha e titularidade; se faltar algo, a rodada fica em credenciar"
+    on_fail: escalate
+  - id: ativar
+    executor: chief
+    perfil: padrao
+    escopo: [artefatos/contracts/INTEGRATION_CONTRACTS.yaml, artefatos/tech-stack.yaml]
+    agent: arquiteto-ativos
+    task: tasks/elpis/criacao/ativar-binding.md
+    outputs: [binding-ativado, guarda-testado, conexao-validada]
+    gate: "O condutor revisa delegação, guarda testado, mapa e proveniência do recibo de leitura do operador para a rodada e os alvos aprovados."
+    on_fail: escalate
+  - id: conferir-ativacao
+    executor: mecanismo
+    mecanismo:
+      - scripts/engenharia/validar-ativos.py
+      - --conferir-ativacao
+      - "@wf"
+      - "{ficha-leituras}"
+      - "{recibo-leituras}"
+    agent: arquiteto-ativos
+    inline: true
+    does: >-
+      Reconcilia as leituras previstas na ficha com o recibo sanitizado da
+      rodada e com os bindings no registro canônico antes de liberar o encerramento.
+    outputs: [ativacao-reconciliada]
+    gate: "O verificador retorna zero para a rodada, a ficha e o recibo entregues pelo condutor."
+    on_fail: halt
+  - id: encerrar
+    executor: chief
+    perfil: padrao
+    mecanismo: scripts/engenharia/limpar-artefatos-temporarios.py
+    agent: arquiteto-ativos
+    task: tasks/elpis/criacao/encerrar-abstracao-cli.md
+    outputs: [registro-compacto, dossie-removido, estado-operacional]
+    gate: "Software operacional em artefatos/tech-stack.yaml; dossiê ausente, destinos íntegros e proveniência compacta preservada"
+    on_fail: escalate
+handoffs:
+  - to: criar-capacidade
+    contract: HC-ABSTRAIR-CRIAR
+completion:
+  condition: "Software operacional, binding DENTRO com guarda testado e conexão validada; registro compacto preservado e dossiê removido"
+  artifacts: [ativos-duraveis, binding-ativado, artefatos/tech-stack.yaml, artefatos/registro-de-ativos.md]
+  next_steps: ["Primeiro uso operacional autorizado; ajustar somente pela falha observada"]
+resume:
+  state_file: workflows/.estado/abstrair-cli.md

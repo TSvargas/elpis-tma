@@ -1,0 +1,852 @@
+version: v4
+researched-at: '2026-11-09'
+purpose: Catálogo documental de planos e declaração da Orison; não é saldo ao vivo nem autorização.
+owner: arquiteto-ativos
+refresh-task: tasks/elpis/criacao/avaliar-plano-servico.md
+refresh-triggers:
+- mudança de plano comunicada pelo Nobel
+- 'antes de operação custosa: confirmar saldo e ciclo'
+- 403, 429 ou divergência de tarifa
+- renovação ou mudança de modelo legado/atual
+account-evidence: Nobel declarou gratuito em Vercel, Netlify e Apollo; Cal.com Free individual confirmado em 09-11-2026; nenhum painel ou
+  saldo consultado nesta rodada.
+services:
+  receita-cnpj:
+    function: comercial/outbound, cadastro e quadro proprietário por CNPJ
+    researched-at: '2026-11-20'
+    current-plan: dados públicos gratuitos
+    plan-evidence: Nobel aprovou base aberta e consulta unitária em 20-11-2026.
+    plans:
+      Publico:
+        brl-month: 0
+        coverage: Publicação mensal Receita Federal e consulta por CNPJ na BrasilAPI, sem chave.
+    rate-limits:
+      brasilapi: Consulta pontual; guarda local com intervalo mínimo de um segundo.
+      receita: Competência mensal; 7,87 GB compactados observados em 2026-11.
+    sources:
+    - https://www.gov.br/receitafederal/pt-br/assuntos/orientacao-tributaria/cadastros/consultas/dados-publicos-cnpj
+    - https://github.com/BrasilAPI/BrasilAPI/blob/main/pages/docs/doc/cnpj.json
+
+  receita-rtc:
+    function: controladoria/fiscal, enquadramento e simulação de CBS e IBS na NFS-e
+    researched-at: '2026-11-23'
+    current-plan: código e base normativa públicos gratuitos (MIT)
+    plan-evidence: Nobel aprovou a incorporação em controladoria/fiscal (decisões 1A e 1B) em 23-11-2026.
+    plans:
+      Publico:
+        brl-month: 0
+        coverage: Migrações SQLite oficiais (B0001..V0073+) e regras de cálculo do Regime Regular e do Simples Nacional, sem conta ou chave.
+    rate-limits:
+      local: Compilação SQLite local sob demanda; recarga apenas quando houver nova versão Vxxxx publicada ou com --forcar.
+    sources:
+    - https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
+    - https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional
+    - https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse
+
+  overture-maps:
+    function: comercial/outbound, descoberta de lugares e cruzamento com CNPJ
+    researched-at: '2026-11-20'
+    current-plan: dados abertos gratuitos
+    plan-evidence: Base local aprovada na decisão 1A do Nobel em 20-11-2026.
+    plans:
+      Publico:
+        usd-month: 0
+        coverage: GeoParquet Places por release mensal, sem conta ou chave.
+    rate-limits:
+      local: Uma checagem semanal. Recarga só quando o STAC publicar novo release ou com --forcar.
+    sources:
+    - https://docs.overturemaps.org/getting-data/cloud-sources/
+    - https://docs.overturemaps.org/guides/places/
+    - https://docs.overturemaps.org/attribution/#places
+
+  apify:
+    function: comercial/outbound, descoberta complementar com nota e contagem de avaliações
+    researched-at: '2026-11-20'
+    current-plan: Free, decidido pelo Nobel
+    plan-evidence: Decisão 1A de 20-11-2026 e página pública de preços.
+    observed-balance: PENDENTE de conferência da conta própria e ciclo no Apify.
+    plans:
+      Free:
+        usd-month: 0
+        included-credit-usd-month: 5
+        price-per-1000-places-usd: 4
+        actor-start-usd: 0.00005
+        pricing-model: pay-per-event
+    rate-limits:
+      local: US$ 0,50 por execução e US$ 4,50 em mês UTC e janela móvel de 31 dias.
+      actor: O máximo por busca e o custo são limitados em toda execução. Add-ons desligados.
+    sources:
+    - https://apify.com/pricing
+    - https://apify.com/compass/crawler-google-places/pricing
+    - https://apify.com/compass/crawler-google-places/input-schema
+    - https://docs.apify.com/api/v2/actors-runs-post
+
+  google-maps:
+    function: comercial/outbound, conferência de localização de conta identificada
+    researched-at: '2026-11-20'
+    current-plan: Places API (New) pay-as-you-go, uso dentro das franquias
+    plan-evidence: Nobel decidiu projeto dedicado e faturamento com teto em 20-11-2026.
+    observed-balance: PENDENTE de projeto, conta de faturamento e quota em console.
+    billing-generation: franquia mensal por SKU, agregada por conta de faturamento
+    billing-month-time-zone: America/Los_Angeles
+    plans:
+      Pay-as-you-go:
+        currency: USD
+        sku-free-cap-and-first-tier-usd-per-1000:
+          text-search-ids-only: {sku: 635D-A9DD-C520, free-cap: ilimitada, usd: 0}
+          place-details-ids-only: {sku: 5C36-E272-E88F, free-cap: ilimitada, usd: 0}
+          text-search-pro: {sku: 4FDA-34B1-A910, free-cap: 5000, usd: 32}
+          place-details-pro: {sku: 4ED6-464A-2AFC, free-cap: 5000, usd: 17}
+          text-search-enterprise: {sku: E967-44BC-B44D, free-cap: 1000, usd: 35}
+          place-details-enterprise: {sku: 2D9A-3DE0-3766, free-cap: 1000, usd: 20}
+    rate-limits:
+      provider: Por método e projeto; configuração e limites efetivos pendentes de painel.
+      local: 90% da franquia tarifável mensal por SKU, incluindo o uso externo ao contador.
+    sources:
+    - https://developers.google.com/maps/billing-and-pricing/pricing
+    - https://developers.google.com/maps/documentation/places/web-service/usage-and-billing
+    - https://docs.cloud.google.com/billing/docs/how-to/pricing-table
+
+  asaas:
+    function: controladoria/financeiro
+    researched-at: '2026-11-20'
+    current-plan: Básico PJ a confirmar no painel
+    plan-evidence: Preços publicados. Titularidade, enquadramento, tarifa negociada e saldo pendentes.
+    plans:
+      Basico-PJ:
+        brl-month: 0
+        boleto-pix-brl-per-receipt-advertised: 1.99
+        nfse-brl-per-issue-advertised: 0.49
+      Avancado-PJ:
+        brl-month: 99.90
+        coverage: ERP Base, notificações e Asaas Connect conforme oferta.
+    rate-limits:
+      provider: Conferir limites efetivos da conta e por rota. Reconciliar em 429.
+    sources:
+    - https://www.asaas.com/precos-e-taxas
+    - https://docs.asaas.com/docs/limites-da-api
+    decision: Manter modelo transacional se confirmado. Estorno e transferência pelo painel.
+
+  autentique:
+    function: controladoria/contratos
+    researched-at: '2026-11-20'
+    current-plan: Free aprovado, cota disponível e reset a conferir no painel
+    plan-evidence: Vitrine e captura direta da API indicam 10 no Free. Há páginas indexadas com 20.
+    plans:
+      Free:
+        brl-month: 0
+        documents-month: 10
+      Profissional:
+        brl-month: 99
+        coverage: Excedente e operações cobrados conforme tabela e franquia.
+    rate-limits:
+      free-requests-minute-advertised: 10
+      local: 10 tentativas de criação por competência, somadas ao limite de uso externo aprovado.
+    sources:
+    - https://www.autentique.com.br/planos
+    - https://docs.autentique.com.br/api/api-pricing
+    decision: Manter Free e medir a cota agregada. Sem upgrade automático.
+
+  apollo:
+    function: comercial/outbound; CRM relacionado a venda, sem operação incorporada
+    current-plan: Free
+    plan-evidence: declarado pelo Nobel
+    observed-balance: 75 créditos de lead restantes e 0 usados em 19-11-2026 (users profile --credits)
+    reset-at: '2026-12-14'
+    billing-generation: PENDENTE
+    sources:
+    - https://www.apollo.io/pricing
+    - https://docs.apollo.io/docs/api-pricing
+    - https://docs.apollo.io/reference/rate-limits
+    - https://docs.apollo.io/docs/apollo-cli-overview
+    - https://docs.apollo.io/docs/developer-faqs
+    pricing-evidence: Índice público da página oficial anuncia valores abaixo, mas abertura
+      direta não expôs tabela e FAQ usa Custom. Valores são referência provisória; confirmar
+      no painel antes de orçamento ou compra.
+    plans:
+      Free:
+        usd-month: 0
+        credits-year-advertised: 900
+        grant: mensal; 75/mês é equivalência aritmética, não saldo observado
+        record-selection-advertised: 25
+      Basic:
+        usd-month-annual-equivalent: 49
+        annual-commitment-usd: 588
+        credits-year-advertised: 30000
+        grant: antecipado no anual
+        record-selection-advertised: 1000
+      Professional:
+        usd-month-annual-equivalent: 79
+        annual-commitment-usd: 948
+        credits-year-advertised: 48000
+        grant: antecipado no anual
+        record-selection-advertised: 2500
+      Organization:
+        usd-seat-month-annual-equivalent: 119
+        min-seats-advertised: 3
+        annual-min-commitment-usd: 4284
+        credits-seat-year-advertised: 72000
+        record-selection-advertised: 10000
+      Custom:
+        price: null
+        limits: cotação; FAQ atual usa este nome; não presumir igualdade com Organization
+    rate-limits:
+      unit: por equipe e endpoint, janelas simultâneas; legado pode diferir
+      general-minute-hour-day:
+        Free:
+        - 50
+        - 200
+        - 600
+        Basic:
+        - 200
+        - 400
+        - 2000
+        Professional:
+        - 200
+        - 400
+        - 2000
+        Organization:
+        - 200
+        - 600
+        - 6000
+      search-minute-hour-day:
+        Free:
+        - 50
+        - 200
+        - 600
+        paid:
+        - 200
+        - 6000
+        - 50000
+      enrichment-minute-hour-day:
+        Free:
+        - 50
+        - 200
+        - 600
+        Free-bulk:
+        - 20
+        - 100
+        - 600
+        paid:
+        - 1000
+        - null
+        - null
+      null-means: 'somente nesta tabela: sem teto horário/diário anunciado para enrichment pago;
+        créditos continuam limitados'
+      exceptions:
+      - 'analytics: 5/h'
+      - 'export conversations Free: 1/min e 20/h'
+    credit-costs:
+      people-search: 0
+      crm-management: 0
+      people-enrichment-native: 1 por demografia/email +8 se celular retornado; máximo 9 sem
+        waterfall
+      people-get: 1
+      companies-search: 1/página, até 100 resultados
+      company-enrichment-or-get: 1/organização
+      jobs: 1/página
+      news: 1/página
+      conversation-with-ai-insights: 1/conversa
+      waterfall: variável; pode exceder 20 por email e 45 por telefone; não aplicar teto 9
+    access-caveat: Free precisa de email corporativo em certas buscas/enriquecimentos. services.md
+      registrou API_INACCESSIBLE em 06-10-2026. Não reproduzido; registrar conflito e verificar
+      elegibilidade sem contornar bloqueio.
+    free-first: Filtrar por pessoa/empresa na busca de pessoas de custo zero se habilitada;
+      deduplicar antes de enriquecer; gastar só no shortlist, sem celular ou waterfall por default;
+      orçamento/reserva explícitos e reconciliação de créditos.
+    unknown:
+    - saldo real e reset
+    - email corporativo elegível
+    - limites de sequências e caixas aplicáveis à conta
+    - preços de cobrança mensal
+    - entitlements efetivos por endpoint
+    decision: MANTER Free por decisão do Nobel; não gastar nem enviar nesta abstração
+  github:
+    function: engenharia/versionamento
+    researched-at: '2026-11-21'
+    current-plan: Free inferido para orisoncorp; plano efetivo pendente.
+    plan-evidence: Mapa da conta de 19-11-2026; não comprova entitlement.
+    observed-balance: null
+    sources:
+    - https://github.com/pricing
+    - https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
+    plans:
+      Free: {usd-user-month: 0, actions-private-minutes: 2000, packages-mb: 500, private-rulesets-codeowners: false}
+      Team: {usd-user-month: 4, actions-private-minutes: 3000, packages-gb: 2, private-rulesets-codeowners: true}
+      Enterprise: {usd-user-month: 21, actions-private-minutes: 50000, packages-gb: 50, private-rulesets-codeowners: true}
+    terms: Preços e quotas anunciados não comprovam o plano ou uso; Pro pessoal e proteção de branch privada não reconfirmados. Codespaces Free tem limite de gasto zero.
+    rate-limits: 5000 requisições por hora; cerca de 80 criações por minuto e 500 por hora; 403 ou 429 respeitam retry-after ou x-ratelimit-reset.
+    unknown: [plano efetivo, minutos Actions usados, limite de gasto, Pro pessoal, cobrança de excesso]
+    decision: MANTER Free inferido; push é do Nobel e merge reservado.
+    refresh-trigger: Segundo colaborador, cliente em repositório da Orison, Actions acima de 1500 minutos por mês ou 403 e 429 recorrentes.
+  cloudflare:
+    function: engenharia/infraestrutura, engenharia/deployment
+    researched-at: '2026-11-21'
+    current-plan: PENDENTE
+    plan-evidence: Nenhuma consulta à conta; plano declarado e observado pendentes.
+    observed-balance: null
+    sources:
+    - https://www.cloudflare.com/plans/
+    - https://developers.cloudflare.com/pages/platform/limits/
+    - https://developers.cloudflare.com/workers/platform/pricing/
+    - https://developers.cloudflare.com/workers/platform/limits/
+    - https://developers.cloudflare.com/r2/pricing/
+    - https://developers.cloudflare.com/r2/buckets/storage-classes/
+    - https://developers.cloudflare.com/fundamentals/api/reference/limits/
+    plans:
+      DNS:
+        Free: {usd-month: 0}
+        Pro: {usd-month: 25, usd-month-annual: 20}
+        Business: {usd-month: 250, usd-month-annual: 200}
+        Contract: sob consulta
+      Pages:
+        Free: {builds-month: 500, concurrent-builds: 1, domains-project: 100}
+        Pro: {builds-month: 5000, concurrent-builds: 5, domains-project: 250}
+        Business: {builds-month: 20000, concurrent-builds: 20, domains-project: 500}
+        Contract: {builds-month: PENDENTE, domains-project: 500}
+        build-minutes-max: 20
+      Workers:
+        Free: {requests-day: 100000, cpu-ms-request: 10}
+        Paid: {usd-month-from: 5, allowance: PENDENTE, overage: PENDENTE}
+      R2-Standard:
+        included: 10 GB-mês, 1 milhão operações A e 10 milhões operações B por mês
+        overage: US$ 0,015/GB-mês, US$ 4,50/milhão A e US$ 0,36/milhão B; saída gratuita sob condições
+      R2-Infrequent-Access:
+        included: sem franquia; retenção mínima cobrada de 30 dias
+        price: US$ 0,01/GB-mês, US$ 9/milhão A, US$ 0,90/milhão B e US$ 0,01/GB recuperado
+      Zero-Trust-Access:
+        Free: até 50 usuários
+        Pay-as-you-go: US$ 7 por usuário/mês
+        Contract: sob consulta anual
+      Tunnel: contratação e quotas específicas PENDENTES
+    terms: Preços anunciados em dólares antes de impostos; compromisso anual DNS Pro US$ 240 e Business US$ 2400. Pages ligado ao plano de zona; aplicação efetiva pendente. R2 sujeito a arredondamento por unidade de cobrança.
+    rate-limits: 1200 requisições por cinco minutos por usuário ou token de conta e 200 por segundo por IP; limite global do usuário agrega dashboard e API; limites específicos podem ser menores. Em 429 respeitar Retry-After.
+    unknown: [plano efetivo, acesso, quota DNS, franquia e excedentes Workers Paid, critério de usuário ativo, franquia Access paga, quotas Tunnel, uso, gastos]
+    decision: MEDIR plano, acesso, builds, requisições, backup, assentos e gasto; sem dados suficientes para ROI factual.
+    refresh-trigger: Mudança de plano, nova tarifa, 403 ou 429, ou custo mensurável.
+  hostinger:
+    function: engenharia/infraestrutura, engenharia/deployment
+    researched-at: '2026-11-21'
+    current-plan: Starter Business Email e domínio orison.com.br; sem VPS ou hospedagem.
+    plan-evidence: Nobel em 20-11-2026 e billing observado em 21-11-2026.
+    expires-at: '2027-11-16'
+    auto-renewal: false
+    sources:
+    - https://www.hostinger.com/br/hospedagem-vps
+    - https://www.hostinger.com/br/email-profissional
+    - https://docs.hostinger.com/api-reference/overview
+    - https://www.hostinger.com/support/4625828-parameters-and-limits-of-hostinger-email/
+    - https://www.hostinger.com/mail-api
+    - https://docs.hostinger.com/emails/mail-api.md
+    - https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/
+    - https://www.hostinger.com/legal/universal-terms-of-service-agreement
+    plans:
+      KVM-1: {vcpu: 1, ram-gb: 4, nvme-gb: 50, traffic-tb: 4, promo-brl-month: 29.99, total-24-months-brl: 719.76, renewal-brl-month: 59.99}
+      KVM-2: {vcpu: 2, ram-gb: 8, nvme-gb: 100, traffic-tb: 8, promo-brl-month: 42.99, total-24-months-brl: 1031.76, renewal-brl-month: 77.99}
+      KVM-4: {vcpu: 4, ram-gb: 16, nvme-gb: 200, traffic-tb: 16, promo-brl-month: 59.99, total-24-months-brl: 1439.76, renewal-brl-month: 149.99}
+      KVM-8: {vcpu: 8, ram-gb: 32, nvme-gb: 400, traffic-tb: 32, promo-brl-month: 119.99, total-24-months-brl: 2879.76, renewal-brl-month: 259.99}
+      Starter: {mailbox-gb: 5, promo-brl-month: 2.49, renewal-brl-month: 5.99}
+      Standard: {mailbox-gb: 20, promo-brl-month: 4.99, renewal-brl-month: 9.99}
+      Premium: {mailbox-gb: 50, promo-brl-month: 7.99, renewal-brl-month: 13.99}
+    terms: VPS promocional paga à vista por 24 meses ou até 12 parcelas; e-mail promocional por 48 meses e uma caixa. Preços anunciados, não entitlement.
+    rate-limits: API de hospedagem, 90 requisições por minuto por usuário; 429 com Retry-After; disponibilidade de domínio tem quota separada não publicada.
+    unknown: [preço de renovação efetivo, acesso efetivo à Mail API na caixa Starter, custo de preview, hospedagem web, saldo]
+    decision: MANTER vigente; VPS AVALIAR quando houver carga. Compra e renovação são reservadas ao Nobel.
+    refresh-trigger: Compra de VPS ou hospedagem, nova carga, 429 recorrente ou mudança de preço.
+    mailbox:
+      researched-at: '2026-11-23'
+      plan-evidence: Starter Business Email declarado em 2026-11-20 e billing observado em 2026-11-21.
+      observed-usage: PENDENTE
+      trial-and-legacy-messages-24h-per-direction: 100
+      window: 24 horas móveis por caixa e por sentido
+      plans:
+        Starter: {outbound-messages-24h: 1000, inbound-messages-24h: 1000, outbound-messages-hour: PENDENTE, mailbox-gb-announced: 5, mail-api-announced: incluída}
+        Standard: {outbound-messages-24h: 3000, inbound-messages-24h: 3000, outbound-messages-hour: PENDENTE, mailbox-gb-announced: 20, mail-api-announced: incluída}
+        Premium: {outbound-messages-24h: 3000, inbound-messages-24h: 3000, outbound-messages-hour: PENDENTE, mailbox-gb-announced: 50, mail-api-announced: incluída}
+      recipients-per-message: 100
+      outbound-attachment-mb: 25
+      outbound-message-mb: 35
+      inbound-message-mb: 50
+      imap: imap.hostinger.com:993 TLS
+      smtp: smtp.hostinger.com:465 TLS ou 587 STARTTLS
+      mail-api: SDK, CLI e webhooks incluídos na oferta atual dos três planos. Acesso efetivo no Starter da Orison PENDENTE. Token da Mail API é separado da API de hospedagem.
+      api-rate-limit: PENDENTE. HTTP 429 exige espera antes de nova tentativa.
+      family-usage: API, CLI, leitura, organização e armazenamento usam a caixa contratada. Envio usa quota por destinatário; rascunho remoto pela API PENDENTE.
+      terms: Comunicação comercial não solicitada sem consentimento prévio é spam segundo a seção 12 dos termos.
+      unknown: [limite horário, rate limit da Mail API, uso e limites efetivos, acesso Mail API, rascunho persistido pela Mail API, valor da renovação efetiva]
+      decision: MANTER Starter. Confirmar acesso e limites no gate autorizado. Envio depende de aprovação do Nobel.
+      refresh-trigger: Uso próximo ao limite, 403 ou 429 recorrente, mudança de preço ou acesso, ou antes do vencimento em 2027-11-16.
+  vercel:
+    function: engenharia/deployment
+    current-plan: Hobby (gratuito declarado)
+    plan-evidence: Nobel; nome comercial inferido do tier gratuito
+    observed-balance: null
+    sources:
+    - https://vercel.com/docs/plans/hobby
+    - https://vercel.com/docs/plans/pro-plan
+    - https://vercel.com/docs/limits
+    plans:
+      Hobby:
+        usd-month: 0
+        commercial-use: false
+        monthly-included:
+          active-cpu-hours: 4
+          memory-gb-hours: 360
+          function-invocations: 1000000
+          analytics-events: 50000
+        on-exceed: normalmente aguardar reset; limites específicos variam
+      Pro:
+        usd-month: 20
+        deploying-seats-included: 1
+        additional-seat-usd-month: 20
+        usage-credit-usd-month: 20
+        cdn-requests-included: 1000000
+        cdn-transfer-tb-month: 1
+        on-exceed: cobrança sob demanda; crédito expira mensalmente
+      Enterprise:
+        price: null
+        limits: sob contrato/cotação; não presumir ilimitado
+    unknown:
+    - consumo e equipe efetivos
+    - tarifas por recurso/região
+    - SLA e quotas Enterprise
+    decision: Hobby não elegível para uso comercial, mesmo com baixa carga; avaliar Pro ou alternativa
+      elegível antes de deployment comercial.
+  netlify:
+    function: engenharia/deployment
+    current-plan: Free
+    plan-evidence: Nobel
+    observed-balance: null
+    billing-generation: 'PENDENTE: credit-based ou legacy'
+    sources:
+    - https://www.netlify.com/pricing/
+    - https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/
+    - https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/
+    plans:
+      Free-credit-based:
+        usd-month: 0
+        credits-month: 300
+        hard-limit: true
+      Personal-credit-based:
+        reference-usd-month: 9
+        credits-month: 1000
+        auto-recharge: 500 créditos / USD 5, se ativada
+      Pro-credit-based:
+        reference-start-usd-month: 20
+        credits-month-start: 3000
+        other-tiers: 5000 a 20000; preço específico pendente
+        auto-recharge: 1500 créditos / USD 10, se ativada
+        rollover: 'tier >=5000: um ciclo adicional'
+      Enterprise:
+        price: null
+        limits: contrato e taxas próprias
+      Legacy:
+        price: null
+        limits: confirmar geração e quotas no painel; não aplicar tabela de créditos
+    pricing-caveat: Página pública renderizou Personal 9/12/15 e Pro 20/20/25; documentação
+      cita 9 e início 20. Confirmar preço ofertado à conta. Migração de legado para créditos
+      não é reversível.
+    credit-rates:
+      production-deploy: 15
+      preview-or-branch-deploy: 0
+      compute-gb-hour: 10
+      bandwidth-gb: 20
+      web-requests-10000: 2
+      ai-usage-usd: 180
+      forms: 0
+    on-exhaustion: todos os projetos da equipe pausam; Free não oferece recarga
+    unknown:
+    - geração de cobrança
+    - saldo, reset e uso da equipe
+    - tarifa ofertada e tier Pro
+    - limites legacy e contrato Enterprise
+    decision: 'Otimizar Free: previews, reduzir tráfego/compute e agrupar releases; confirmar
+      geração antes de aplicar os 300 créditos.'
+  fireflies:
+    function: comercial/reunioes
+    researched-at: '2026-11-20'
+    current-plan: Free individual decidido pelo Nobel em 20-11-2026.
+    plan-evidence: Oferta pública e decisão 1A. Plano e uso da conta aguardam conferência no painel.
+    observed-balance: null
+    plans:
+      Free:
+        usd-month: 0
+        storage-minutes: 400
+        coverage: API GraphQL, transcrição no auto-join e resumos de IA limitados.
+      Pro:
+        usd-seat-month-annual-equivalent: 10
+        usd-seat-month-monthly: 18
+        storage-minutes-per-seat: 8000
+      Business:
+        usd-seat-month-annual-equivalent: 19
+        usd-seat-month-monthly: 29
+        coverage: Armazenamento ilimitado.
+      Enterprise:
+        usd-seat-month-annual-equivalent: 39
+        coverage: Armazenamento ilimitado.
+    rate-limits:
+      free-requests-per-minute: 30
+      free-requests-per-day: 500
+      free-trial-days-at-pro-limits: 14
+      pro-requests-per-minute: 60
+      pro-requests-per-day: 5000
+    decision: >-
+      Free por decisão 1A. Teto de armazenamento total, sem reset mensal.
+      O Nobel gerencia retenção e exclusão no painel da conta.
+    sources:
+    - https://fireflies.ai/pricing
+    - https://guide.fireflies.ai/articles/4777633252-learn-about-meeting-storage-limits
+    - https://docs.fireflies.ai/fundamentals/limits
+
+  notion:
+    function: comercial/crm
+    researched-at: '2026-11-19'
+    current-plan: Free
+    plan-evidence: Nobel em 20-11-2026, workspace Orison com um membro.
+    observed-balance: null
+    sources:
+    - https://www.notion.com/pricing
+    - https://www.notion.com/help/billing
+    - https://developers.notion.com/reference/workspace-block-limits
+    - https://developers.notion.com/reference/request-limits
+    - https://developers.notion.com/reference/query-a-data-source
+    plans:
+      Free:
+        usd-month: 0
+        max-upload-per-file-mb: 5
+        history-days: 7
+        max-guests: 10
+        blocks: Ilimitados com um membro, 1.000 vitalícios no workspace com mais membros.
+      Plus:
+        usd-seat-month-annual-equivalent: 10
+        max-upload-per-file-gb: 5
+        history-days: 30
+        max-guests-same-domain: 100
+      Business:
+        usd-seat-month-annual-equivalent: 20
+        max-upload-per-file-gb: 5
+        history-days: 90
+        max-guests-same-domain: 250
+      Enterprise:
+        price: null
+        max-upload-per-file-gb: 5
+        limits: Contrato, com recurso de auditoria e controles avançados.
+    rate-limits:
+      advertised-requests-minute-per-connection:
+        Free: 180
+        Plus: 180
+        Business: 600
+        Enterprise: 600
+      query-requests-second-per-connection: 3
+      max-query-results: 10000
+      workspace-shared-limit: PENDENTE
+    unknown:
+    - entitlement e consumo efetivos no workspace
+    - preço mensal avulso, moeda de checkout, tributos, adicionais e condições Enterprise
+    free-first: Reusar fontes, paginar e projetar campos. Rever o custo ao incluir
+      outro membro ou ao medir bloqueios recorrentes de criação e consulta.
+    value-scenario: 'SINTÉTICO a USD 20/h e zero adicionais, um ou dois assentos.
+      Equilíbrio Plus 30/60 min por mês, Business 60/120 min por mês. Custos
+      mensais equivalentes no anual, a USD 10 ou 20 por assento.'
+    decision: Manter Free com a configuração declarada e reavaliar pelo volume observado.
+  calcom:
+    function: comercial/agendamento
+    current-plan: Individuals Free
+    plan-evidence: Nobel, 09-11-2026; somente ele por enquanto
+    observed-balance: null
+    sources:
+    - https://cal.com/pricing
+    - https://cal.com/docs/api-reference/v2/introduction
+    - https://cal.com/docs/agents
+    plans:
+      Individuals:
+        usd-month: 0
+        users: 1
+        advertised-unlimited:
+        - links
+        - calendars
+        - meetings
+      Teams:
+        usd-seat-month-annual-equivalent: 12
+        annual-one-seat-usd: 144
+        teams: 1
+        features: round-robin e colaboração
+      Organizations:
+        usd-seat-month-annual-equivalent: 28
+        annual-one-seat-usd: 336
+        features: subequipes e controles organizacionais
+      Enterprise:
+        price: null
+        limits: cotação e contrato; sem quotas presumidas
+    rate-limits:
+      api-key-default-requests-minute: 120
+      scope: default da API key; não quota por plano; aumentos exigem suporte
+    unknown:
+    - entitlement efetivo por endpoint
+    - limites e créditos SMS/AI
+    - preço avulso mensal, impostos e adicionais
+    - calendários conectados e configuração efetiva
+    free-first: Intervalos e paginação limitados; reusar metadados válidos; reconsultar
+      disponibilidade antes da escrita; sem polling contínuo.
+    value-scenario: 'SINTÉTICO USD20/h, custos adicionais zero: Teams 0,6h/mês (36min);
+      Organizations 1,4h (84min). Não é ROI observado; equivalente anual não é cobrança
+      mensal.'
+    decision: MANTER Free individual; sem demanda de equipe ou ganho medido para upgrade.
+      Reabrir avaliar-plano-servico após mudança.
+  meta-ads:
+    function: comercial/inbound; mídia paga como recorte inicial
+    current-plan: NÃO APLICÁVEL como Free/Pro; BM e conta Orison futuras
+    plan-evidence: Nobel em 10-11-2026; nenhuma conta consultada
+    observed-balance: null
+    sources:
+    - https://pypi.org/project/meta-ads/
+    - https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-cli/ads-cli-overview
+    - https://developers.facebook.com/docs/marketing-api/overview/rate-limiting/
+    - https://www.facebook.com/business/news/meta-ads-ai-connectors
+    researched-at: '2026-11-10'
+    cli:
+      installed: 1.1.0
+      public-version-observed: 1.3.1
+      upgrade: Não realizado
+    dimensions:
+      cli-price: 'PENDENTE: preço não comprovado; distribuição disponível não prova
+        custo operacional zero'
+      connector-price: 'PENDENTE: beta gratuito citado historicamente, não reconfirmado'
+      api-access-tier: 'PENDENTE: não é plano de assinatura presumido'
+      api-quota: PENDENTE por conta/nível/endpoint; fontes retornaram 429
+      ad-spend: Verba, moeda, orçamento, billing e limites a definir após BM
+    research-limit: Documentação Meta retornou 429 ou login; nenhum número de quota
+      inferido.
+    value-scenarios:
+      label: SINTÉTICO BRL/mês, não orçamento aprovado
+      media: 500
+      additional-operations: 100
+      incremental-margin-600:
+        net: 0
+        roi: 0
+      incremental-margin-900:
+        net: 300
+        roi: 0.5
+      mechanism: scripts/engenharia/calcular-valor-plano.py
+    decision: MEDIR e manter binding pendente. Antes de gastar, definir resultado útil,
+      margem e teto; mudança de acesso/custo reabre avaliar-plano-servico.
+  bitwarden-sm:
+    function: engenharia/seguranca; injeção por nome e conta de máquina
+    researched-at: '2026-11-19'
+    current-plan: Free
+    plan-evidence: Aprovado pelo Nobel em 20-11-2026. Habilitação na organização
+      Orison pendente de confirmação no credenciamento.
+    observed-balance: null
+    sources:
+    - https://bitwarden.com/help/secrets-manager-plans/
+    - https://bitwarden.com/products/secrets-manager/
+    - https://bitwarden.com/help/secrets-manager-quick-start/
+    - https://bitwarden.com/help/secrets-manager-cli/
+    plans:
+      Free:
+        usd-month: 0
+        users: 2
+        projects: 3
+        machine-accounts: 3
+        secrets: ilimitados conforme anúncio
+      Teams:
+        usd-seat-month-annual-equivalent: 6
+        projects: ilimitados conforme anúncio
+        machine-accounts: 20
+        features: logs de eventos e grupos
+      Enterprise:
+        usd-seat-month-annual-equivalent: 12
+        projects: ilimitados conforme anúncio
+        machine-accounts: 50
+        features: controles granulares, SSO/SCIM e self-hosting
+    rate-limits: Sem teto numérico ou custo por chamada nas fontes consultadas.
+      Registrar limite observado em caso de 429.
+    unknown:
+    - disponibilidade de slots, habilitação e acesso efetivo da organização
+    - condições de checkout, impostos, periodicidade de adicionais e preço avulso
+    - custo do Password Manager aplicável à Orison
+    free-first: Um projeto e uma conta de máquina com leitura por área.
+    value-scenario: 'SINTÉTICO com um assento e USD 20/h, sem adicionais ou
+      benefícios. Teams exige 18 min/mês de economia para equilíbrio.
+      Enterprise exige 36 min/mês.'
+    decision: Adotar Free. Reavaliar Teams no primeiro segredo de cliente ou
+      com necessidade de auditoria, conforme tech-stack.
+
+  resend:
+    function: envio transacional por sistemas e eventos de entrega para CRM
+    researched-at: '2026-11-23'
+    current-plan: PENDENTE
+    plan-evidence: Rodada aberta pelo Nobel em 23-11-2026. Plano declarado e efetivo PENDENTES.
+    observed-balance: null
+    plans:
+      transactional:
+        Free: {usd-month: 0, emails-month: 3000, emails-day-utc: 100, domains: 3, retention-days: 30, webhook-endpoints: 1}
+        Pro: {usd-month-and-email-tiers: [[20, 50000], [35, 100000]], overage-usd-per-1000: 0.90, emails-day: sem teto diário, domains: 10, retention-days: 30, webhook-endpoints: 5}
+        Scale: {usd-month-and-email-tiers: [[90, 100000], [160, 200000], [350, 500000], [650, 1000000], [825, 1500000], [1150, 2500000]], overage-usd-per-1000-by-tier: [0.90, 0.80, 0.70, 0.65, 0.52, 0.46], emails-day: sem teto diário, domains: 1000, retention-days: 30, webhook-endpoints: 10}
+        Enterprise: {price-and-quota: PENDENTE, emails-day: sem teto diário anunciado, retention: flexível com prazo PENDENTE}
+      marketing:
+        Free: {usd-month: 0, contacts: 1000, domains: 3, segments: 3}
+        Pro-Marketing: {usd-month-and-contact-tiers: [[40, 5000], [80, 10000], [120, 15000], [180, 25000], [250, 50000], [450, 100000], [650, 150000]]}
+        Enterprise: {price-and-contacts: PENDENTE}
+    terms: Self-service mensal em USD. Inbound e cada destinatário de envio contam na quota transacional. Broadcast usa quota de contatos. Excedente transacional pago por bloco de 1000 mediante habilitação. Uso comercial requer opt-in explícito e veda contato não solicitado. Quatro regiões de envio, inclusive sa-east-1, com armazenamento nos EUA.
+    rate-limits: Padrão REST de 10 requisições por segundo por equipe, compartilhado entre chaves. Valor Enterprise contratado PENDENTE.
+    unknown: [plano e ciclo efetivos, quota e uso reais, escopos e rate limit efetivos, membros por plano atual, tarifas separadas, encargos, margem e tempo poupado]
+    decision: MEDIR. Usar Free como referência transacional. O cenário de follow-up é contrafactual; contato comercial individual usa a caixa Hostinger.
+    family-usage: Envio, lote e agenda consomem quota por destinatário. Consultas usam retenção e rate limit REST; domínios e webhooks têm franquias próprias. Tarifa separada de criação de chave, cancelamento e reentrega PENDENTE.
+    refresh-trigger: 80 envios por dia UTC recorrentes ou 2400 no mês projetados, 403 ou 429 recorrente, nova política, plano ou tarifa.
+    sources:
+      - https://resend.com/pricing.md
+      - https://resend.com/docs/api-reference/rate-limit
+      - https://resend.com/docs/knowledge-base/account-quotas-and-limits
+      - https://resend.com/docs/dashboard/domains/regions
+      - https://resend.com/security/gdpr
+      - https://resend.com/legal/acceptable-use
+  supabase:
+    function: engenharia/deployment; banco, Auth, Storage e funções de aplicações
+    researched-at: '2026-12-01'
+    current-plan: Free declarado; PAT granular emitido no Free pelo Nobel em 2026-12-01
+    plan-evidence: Briefing e recorte de 2026-11-23; sem consulta autenticada nesta pesquisa.
+    observed-balance: null
+    observed-usage: PENDENTE
+    declared-project:
+      region: us-east-1
+      status: pausado em 2026-11-21 (declarado)
+      observed-now: ACTIVE_HEALTHY na leitura de 2026-12-01 (supabase-deployment)
+    plans:
+      Free:
+        usd-month: 0
+        active-projects: 2
+        inactivity-window-days: 7
+        database-mb-per-project: 500
+        egress-gb-month: 5
+        cached-egress-gb-month: 5
+        storage-gb: 1
+        auth-mau-month: 50000
+        function-invocations-month: 500000
+        functions-per-project: 100
+        automatic-backups: false
+        pitr: false
+      Pro:
+        usd-month-from: 25
+        compute-credit-usd-month: 10
+        active-projects-max: PENDENTE
+        inactivity-pause: false
+        disk-gb-per-project: 8
+        egress-gb-month: 250
+        cached-egress-gb-month: 250
+        storage-gb: 100
+        auth-mau-month: 100000
+        function-invocations-month: 2000000
+        functions-per-project: 1000
+        backup-retention-days: 7
+        spend-cap: Parcial, ligado por padrão; exclui compute e adicionais.
+      Team:
+        usd-month-from: 599
+        inherits-usage-reference: Pro
+        functions-per-project: 2000
+        backup-retention-days: 14
+        spend-cap: Não disponível
+      Enterprise:
+        price-and-quotas: PENDENTE, contrato
+        backup-reference: Guia até 30 dias; contrato efetivo PENDENTE.
+        functions-per-project: Sem teto anunciado; runtime continua limitado.
+    regions: Guia geral inclui sa-east-1; elegibilidade por plano e conta PENDENTE.
+    pat: Granular por recurso/permissão; emitido no Free em 2026-12-01. Não confundir com role humana Team.
+    rate-limits: Gestão 120/min por usuário, escopo e endpoint; PATs do usuário compartilham; exceções menores.
+    overage-reference: Pro/Team gp3 0.125 USD/GB-mês, egress 0.09 e cache 0.03 USD/GB, Storage 0.0213 USD/GB-mês, MAU 0.00325 USD, funções 2 USD/pacote de milhão.
+    terms: Preço mensal por organização; compute por hora, crédito não cumulativo; impostos/câmbio PENDENTES. Hospedagem de cliente só por exceção declarada.
+    unknown: [plano e uso efetivos, gasto, escopo emitido do PAT, elegibilidade regional por plano, teto de projetos e PATs, contrato Enterprise, encargos, margem, tempo poupado]
+    decision: MANTER Free sem produção; AVALIAR UPGRADE com continuidade necessária ou gargalo medido.
+    refresh-trigger: Primeira aplicação ativa, exceção de hospedagem, 80% de franquia, nova tarifa/plano, PITR, 403 ou 429.
+    sources:
+      - https://supabase.com/pricing
+      - https://supabase.com/docs/guides/platform/billing-on-supabase
+      - https://supabase.com/docs/guides/platform/personal-access-tokens
+      - https://supabase.com/docs/reference/api/introduction
+      - https://supabase.com/docs/guides/platform/regions
+      - https://supabase.com/docs/guides/platform/free-project-pausing
+      - https://supabase.com/docs/guides/platform/backups
+      - https://supabase.com/docs/guides/platform/cost-control
+      - https://supabase.com/docs/guides/functions/limits
+      - https://supabase.com/docs/guides/platform/manage-your-usage/compute
+      - https://supabase.com/docs/guides/platform/manage-your-usage/edge-function-invocations
+      - https://supabase.com/docs/guides/platform/manage-your-usage/storage-size
+  testsprite:
+    function: engenharia/seguranca; testes de aplicações entregues e reteste de proibições afetadas
+    researched-at: '2026-12-01'
+    current-plan: PENDENTE
+    plan-evidence: Plano e créditos não declarados no briefing; Free é só cenário.
+    observed-balance: null
+    observed-usage: PENDENTE
+    plans:
+      Free:
+        usd-month: 0
+        credits-month-reference: 150
+        seats: Owner e Viewers; membros com escrita exigem pago.
+        environments: 1
+        projects-max: PENDENTE
+        test-lists: 1
+        run-history-days: 30
+      Starter:
+        usd-seat-month: 19
+        credits-seat-month-reference: 400
+        seats-min: 1
+        environments: 1
+        projects-max: PENDENTE
+        test-lists: 5
+        schedules: 5
+        run-history-days: 30
+        trial: Primeiro mês mensal grátis para primeiro assinante elegível; confirmação PENDENTE.
+      Standard:
+        usd-seat-month: 39
+        credits-seat-month-reference: 800
+        seats-min: 1
+        environments: 3
+        projects-max: PENDENTE
+        test-lists: 10
+        schedules: 10
+        run-history-days: 90
+      Pro:
+        usd-seat-month: 69
+        credits-seat-month-reference: 1600
+        seats-min: 1
+        environments: Sem teto anunciado
+        projects-max: PENDENTE
+        run-history: Sem prazo final anunciado; eliminação completa PENDENTE.
+      Enterprise:
+        advertised-usd-seat-month-from: 199
+        seats-min: 10
+        credits-month-from: 5000
+        credit-pool-and-contract: PENDENTE
+        projects-max: PENDENTE
+        environments: Sem teto anunciado
+        run-history: Sem prazo final anunciado; contrato PENDENTE.
+    pricing-caveat: Página aberta tem cinco planos e anual 35%; artigo de junho tem quatro, Standard 69/1600 e anual 30%. Oferta efetiva PENDENTE.
+    credit-rates-reference:
+      source-version: CLI v0.16.0
+      frontend-case-run: 0.5
+      backend-case-run: 0.2
+      prd-document-registration: 0.5
+      api-doc-upload: 0
+      legacy: FE rerun V2 gratuito na tag; geração efetiva PENDENTE.
+      generation-and-total-run-ceiling: PENDENTE
+    access: CLI/MCP anunciados em Free/Starter/Standard/Pro; Enterprise customizado. API genérica e entitlement HTTPS direto por plano PENDENTES.
+    facade: /api/cli/v1; OpenAPI e estabilidade pública PENDENTES; não usar CLI original autenticada.
+    rate-limits: Tag informa 60 disparos/min por chave; demais janelas e diferenças de plano PENDENTES.
+    terms: Pago por assento; anual, tributos, recarga, expiração e teto PENDENTES. Dados do alvo e evidências vão à nuvem; conteúdo de cliente exige previsão contratual e delegação.
+    retention-caveat: Histórico do produto não equivale a eliminação. Política geral cita EUA e retenção após relação comercial sem prazo numérico.
+    unknown: [plano e créditos reais, membros e projetos máximos, geração de cobrança, tarifa completa, entitlement e estabilidade da fachada, chave restrita, DPA e treinamento, recarga, compromisso anual, tempo poupado]
+    decision: MEDIR; preservar Simplicity ADIAR. Sem aplicação entregue, não justificar assinatura.
+    refresh-trigger: Primeira aplicação entregue, contrato de conteúdo, três rotas confirmadas, 80% da franquia, nova tarifa/plano/versão, 403 ou 429.
+    sources:
+      - https://www.testsprite.com/pricing
+      - https://docs.testsprite.com/web-portal/admin/workspaces
+      - https://docs.testsprite.com/web-portal/admin/api-keys
+      - https://raw.githubusercontent.com/TestSprite/testsprite-cli/v0.16.0/DOCUMENTATION.md
+      - https://docs.testsprite.com/llms.txt
+      - https://docs.testsprite.com/cli/getting-started/overview
+      - https://www.testsprite.com/blog/how-much-does-testsprite-cost
+      - https://www.testsprite.com/privacy
+      - https://www.testsprite.com/terms
+      - https://docs.testsprite.com/web-portal/setup/project-sources
+      - https://docs.testsprite.com/web-portal/core/ui/agent-exploration

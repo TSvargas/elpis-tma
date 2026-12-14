@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# codex nativo, fora do ambiente da camada (motor.py).
+source "${BASH_SOURCE[0]%/*}/../preludio.sh"
+motor codex "$@"

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# python3 para quem chama por caminho ou por env, timeout e xargs; nos scripts vale a função do prelúdio.
+source "${BASH_SOURCE[0]%/*}/../preludio.sh"
+python3 "$@"

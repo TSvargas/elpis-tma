@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# notify-send TÍTULO [TEXTO]: notificação do Windows. Espera aparecer, porque quem chama costuma ser
+# encerrado logo depois.
+source "${BASH_SOURCE[0]%/*}/../preludio.sh"
+nativos "$HOME/dotfiles/windows/lib/toast.ps1"
+MSYS2_ARG_CONV_EXCL='*' timeout 8 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "${NATIVOS[0]}" "$@" < /dev/null > /dev/null 2>&1

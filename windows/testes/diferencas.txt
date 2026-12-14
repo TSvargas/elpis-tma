@@ -1,0 +1,11 @@
+# Conferências das suítes do autor que falham no Windows por desenho. Formato: suíte | conferência | motivo
+handoff.sh | estado sem escrita (sandbox): código 2 | chmod 555 não impede o dono de escrever no NTFS
+handoff.sh | estado sem escrita (sandbox): orienta a pedir permissão escalada | chmod 555 não impede o dono de escrever no NTFS
+handoff.sh | socket antigo: recupera e conclui | não há socket do Kitty no Windows; a janela é do Windows Terminal
+handoff.sh | socket antigo: usa split | não há socket do Kitty no Windows; a janela é do Windows Terminal
+handoff.sh | socket antigo: informa recuperação | não há socket do Kitty no Windows; a janela é do Windows Terminal
+handoff.sh | dois sockets: diagnóstico explícito | não há socket do Kitty no Windows; a janela é do Windows Terminal
+transfer.sh | claude por caminho absoluto | a CLI abre pelo motor.py, que entrega o ambiente limpo do usuário
+transfer.sh | prompt cita dossiê | o prompt traz C:\..., que a CLI nativa abre, e a suíte espera /tmp/...
+arc.sh | marca de handoff em processo ancestral também vale | aqui a marca é a linha de comando do motor.py; testes/camada.py confere
+arc.sh | piece reservado cria cartão no founder/ do projeto do alvo | o caminho sai como C:\..., e a suíte espera /tmp/...

@@ -15,9 +15,11 @@ editado depois de aplicado é mantido, a não ser que o original mude no reposit
 
 Diferenças deliberadas em relação ao repositório: identidade do git e instruções globais são do
 usuário desta máquina; sem atalhos globais (AutoHotkey), sem alerta nem filtro de assunto do DNS do
-autor, sem a skill asaas e com o MCP meta-ads do Codex desligado (pede token). Os hooks em Python
-passam pelo hook-windows.py. Ficam fora os que servem só ao handoff do Linux: _espera_hook,
-_agy_permissao, _agy_fim e o occ-event do agy.
+autor, sem a skill asaas e com o MCP meta-ads do Codex desligado (pede token).
+
+Os comandos que o repositório só tem para Linux (handoff completo, transfer, wf, theme e outros) rodam
+pela camada linux/: hook-windows.py supre o que falta ao Python, preludio.sh ao bash, e ajustes.py gera
+as cópias que precisam mudar. Os hooks em Python passam pela mesma camada.
 #>
 param([switch]$Conferir, [switch]$Forcar)
 $ErrorActionPreference = 'Stop'
@@ -51,8 +53,9 @@ function caminhos([string]$t) {
     $t.Replace('C:/Users/nobel', $HOME.Replace('\', '/'))
 }
 
-# Grava $Texto em $Alvo. Mantém edição posterior do usuário enquanto a origem não muda.
-function gravar([string]$Alvo, [string]$Texto) {
+# Grava $Texto em $Alvo. Mantém edição posterior do usuário enquanto a origem não muda. $Junto acompanha o
+# texto na gravação e fica fora da comparação.
+function gravar([string]$Alvo, [string]$Texto, [string]$Junto = '') {
     $h = hash $Texto
     $existe = Test-Path -LiteralPath $Alvo
     if ($existe -and (hash ([IO.File]::ReadAllText($Alvo))) -eq $h) { $aplicados[$Alvo] = $h; return }
@@ -63,11 +66,24 @@ function gravar([string]$Alvo, [string]$Texto) {
         return
     }
     if ($editado -and -not $Forcar) { nota "mantida a sua edição: $Alvo"; return }
+    if ($Alvo -like '*.toml') {
+        # Um TOML inválido impede o programa de abrir: melhor manter o que está lá
+        $Texto + $Junto | & python.exe -X utf8 -c 'import sys, tomllib; tomllib.loads(sys.stdin.read())' 2>$null
+        if ($LASTEXITCODE) { $script:pendencias++; nota "não gravado, o texto gerado é inválido: $Alvo"; return }
+    }
     if ($existe) { guardar $Alvo }
     New-Item -ItemType Directory -Force (Split-Path $Alvo) | Out-Null
-    [IO.File]::WriteAllText($Alvo, $Texto, $utf8)
+    [IO.File]::WriteAllText($Alvo, $Texto + $Junto, $utf8)
     $aplicados[$Alvo] = $h
     nota "gravado: $Alvo"
+}
+
+# Tira de ~/bin uma versão que a camada linux/ substituiu
+function retirar([string]$Alvo) {
+    if (-not (Test-Path -LiteralPath $Alvo)) { return }
+    if ($Conferir) { $script:pendencias++; nota "substituído, ainda presente: $Alvo"; return }
+    guardar $Alvo
+    $aplicados.Remove($Alvo)
 }
 
 function juncao([string]$Alvo, [string]$Origem) {
@@ -91,7 +107,8 @@ $lancador = "$HOME\.config\orison\hook-windows.py"
 $guarda = "import sys;sys.path=[x for x in sys.path if x];import os,json,runpy;sys.argv=sys.argv[1:];p=sys.argv[0];runpy.run_path(p,run_name='__main__') if os.path.isfile(p) else None"
 $guardaAvisa = $guarda -replace 'None$', "print(json.dumps({'systemMessage':'Hooks do dotfiles desligados: falta '+p}))"
 
-# Tira os hooks de $semHooks e entrega cada hook em Python, já separado em partes, para $Montar
+# Tira os hooks de $semHooks e entrega cada hook em Python, já separado em partes, para $Montar. O limite
+# original, de 3 a 5 s, é curto: abrir um processo custa dez vezes mais no Windows, e a trava espera até 8 s
 function adaptar_hooks($Hooks, [scriptblock]$Montar) {
     foreach ($ev in @($Hooks.Keys)) {
         $Hooks[$ev] = @(foreach ($g in $Hooks[$ev]) {
@@ -99,7 +116,9 @@ function adaptar_hooks($Hooks, [scriptblock]$Montar) {
             foreach ($h in $g.hooks) {
                 $partes = @(if ($h.command -eq 'python.exe') { $h.args } elseif ($h.command -match '^python (.+)$') { $Matches[1] -split ' ' })
                 # O aviso de pasta ausente aparece uma vez, no início da sessão
-                if ($partes.Count) { & $Montar $h $partes ($partes[0] -match 'caveman-hook$') }
+                if (-not $partes.Count) { continue }
+                & $Montar $h $partes ($partes[0] -match 'caveman-hook$')
+                $h.timeout = [Math]::Max(15, $h.timeout)
             }
             if ($g.hooks.Count) { $g }
         })
@@ -154,8 +173,25 @@ function codex_config {
     $t = [regex]::Replace($t, "(?m)^\[projects\.'[^']+'\]\r?\ntrust_level = ""trusted""\r?\n\r?\n", '')
     $t = [regex]::Replace($t, "(?m)^\[hooks\.state\.'[^']+'\]\r?\ntrusted_hash = ""[^""]+""\r?\n\r?\n?", '')
     $t = $t.Replace('bearer_token_env_var = "META_ADS_ACCESS_TOKEN"', "bearer_token_env_var = ""META_ADS_ACCESS_TOKEN""`nenabled = false")
-    $home_ = $HOME.ToLower()
-    $t.Replace('[tui]', "[projects.'$home_']`ntrust_level = ""trusted""`n`n[projects.'$home_\dotfiles']`ntrust_level = ""trusted""`n`n[tui]")
+    # O sandbox "elevated" pede administrador para se instalar. Este segura gravação e rede dos Workers sem isso
+    $t = $t.Replace('sandbox = "elevated"', 'sandbox = "unelevated"')
+    # Sem isto, o Codex pergunta se confia na pasta a cada projeto novo, e um Worker ficaria parado esperando.
+    # Ele procura o caminho em minúsculas, mas não converte letra acentuada
+    # e resolve os links: vale a pasta de verdade, mesmo com este script chamado por ~/Elpis
+    $pasta = (Get-Item -LiteralPath (Split-Path $PSScriptRoot) -Force).ResolvedTarget
+    $confiar = $HOME, "$HOME\dotfiles", "$HOME\Elpis", $pasta, (Split-Path $pasta) | Select-Object -Unique | ForEach-Object {
+        "[projects.'$([regex]::Replace($_, '[A-Z]', { $args[0].Value.ToLower() }))']`ntrust_level = ""trusted""`n`n"
+    }
+    $t.Replace('[tui]', "$(-join $confiar)[tui]")
+}
+
+# Pastas e hooks que o usuário aprovou no próprio Codex. Sem isto, cada mudança na origem faria o Codex
+# pedir todas as aprovações de novo
+function codex_aprovado([string]$Texto) {
+    $vivo = destino '~/.codex/config.toml'
+    if (-not (Test-Path $vivo)) { return '' }
+    $blocos = [regex]::Matches([IO.File]::ReadAllText($vivo), '(?m)^(\[(?:projects|hooks\.state)\.[''"].+\])\r?\n(?:[^\[\r\n#].*(?:\r?\n|\z))+')
+    -join ($blocos | Where-Object { -not $Texto.Contains($_.Groups[1].Value) } | ForEach-Object { "`n$($_.Value.TrimEnd().Replace("`r", ''))`n" })
 }
 
 # --- Codex: o comando vai inteiro para o cmd. O if exist faz o papel de $guarda; nada de aspas ---
@@ -166,6 +202,18 @@ function codex_hooks {
         $h.command = "cmd /d /c if exist $lancador python -X utf8 $lancador $($avisa ? '--avisa' : '--hook') $partes"
     }
     ($j | ConvertTo-Json -Depth 20) + "`n"
+}
+
+# --- agy: o cmd roda os hooks. Fica de fora o PreToolUse do repositório, que descarta a própria resposta:
+# só custaria 1 s por ferramenta. O Stop é o que fecha um Worker e entrega o relatório ---
+function agy_hooks {
+    $occ = "if exist $lancador python -X utf8 $lancador --hook $HOME\dotfiles\bin\bin\occ-event agy"
+    $fim = "if defined HANDOFF_PARENT $HOME\bin\handoff.exe _agy_fim"
+    (@{ 'agy-runtime-gates' = [ordered]@{
+            enabled     = $true
+            PostToolUse = @([ordered]@{ matcher = '*'; hooks = @([ordered]@{ type = 'command'; command = $occ; timeout = 15 }) })
+            Stop        = @([ordered]@{ type = 'command'; command = $fim; timeout = 60 })
+        } } | ConvertTo-Json -Depth 10) + "`n"
 }
 
 # --- Git: herda o arquivo do repositório por include; identidade e editor atuais prevalecem ---
@@ -195,7 +243,8 @@ function perfil_pwsh {
     $t = fonte 'windows/powershell/profile.ps1'
     $t = $t.Replace('$PSScriptRoot\OrisonMetrics.cs', '$HOME\dotfiles\windows\powershell\OrisonMetrics.cs')
     $t = $t.Replace('function cdorison { Set-Location "$HOME\Orison" }', '')
-    $t.Substring(0, $t.IndexOf('# --- NextDNS:')).TrimEnd() + "`n"
+    $t = $t.Substring(0, $t.IndexOf('# --- NextDNS:')).TrimEnd()
+    "$t`n`n# --- wf: sem isto, o PowerShell abre o WF.msc, o firewall do Windows ---`nSet-Alias wf `"`$HOME\bin\wf.exe`"`n"
 }
 
 # ---------------------------------------------------------------------------
@@ -204,15 +253,15 @@ $especiais = @{
     'codex/.codex/AGENTS.md'              = { [IO.File]::ReadAllText("$PSScriptRoot\instrucoes\codex.md") }
     'antigravity/.gemini/config/AGENTS.md' = { [IO.File]::ReadAllText("$PSScriptRoot\instrucoes\agy.md") }
     'windows/claude/settings.json'        = { claude_settings }
-    'windows/codex/config.toml'           = { codex_config }
     'windows/codex/hooks.json'            = { codex_hooks }
+    'antigravity/.gemini/config/hooks.json' = { agy_hooks }
     'git/.gitconfig'                      = { git_config }
     # Conectores desta máquina na trava de escrita externa. O arquivo do repositório vem inteiro antes
     'servicos/.config/orison/escrita.toml' = { (fonte 'servicos/.config/orison/escrita.toml').TrimEnd() + "`n`n" + ([IO.File]::ReadAllText("$PSScriptRoot\escrita-local.toml")).Replace("`r`n", "`n") }
-    # O estilo em ~/.local/state/theme só existe com o comando theme, que não tem porte para Windows
+    # O estilo em ~/.local/state/theme só existe depois do primeiro theme, que então grava neste orison.json
     'glow/.config/glow/glow.yml'          = { (fonte 'glow/.config/glow/glow.yml').Replace('~/.local/state/theme/glow.json', "$($HOME.Replace('\', '/'))/.config/glow/orison.json") }
 }
-$ignorar = 'windows/bin', 'agents/.agents', 'antigravity/.gemini/config/hooks.json'
+$ignorar = 'windows/bin', 'agents/.agents'
 
 Write-Host '== Base própria (~/Elpis)'
 # Caminho sem acento nem espaço, que o cmd e o Git Bash leem sem erro. Também é o caminho que o
@@ -226,7 +275,8 @@ foreach ($l in $mapa.Links) {
     if ($l.Source -in $ignorar) { continue }
     $origem = Join-Path $repo $l.Source.Replace('/', '\')
     $alvo = destino $l.Target
-    if ($especiais.ContainsKey($l.Source)) { gravar $alvo (& $especiais[$l.Source]) }
+    if ($l.Source -eq 'windows/codex/config.toml') { $t = codex_config; gravar $alvo $t (codex_aprovado $t) }
+    elseif ($especiais.ContainsKey($l.Source)) { gravar $alvo (& $especiais[$l.Source]) }
     elseif (Test-Path -LiteralPath $origem -PathType Container) { juncao $alvo $origem }
     elseif ($l.Source -match '\.png$') {
         if (-not (Test-Path $alvo) -or (Get-FileHash $alvo).Hash -ne (Get-FileHash $origem).Hash) {
@@ -237,30 +287,70 @@ foreach ($l in $mapa.Links) {
     else { gravar $alvo (caminhos (fonte $l.Source)) }
 }
 gravar $lancador ([IO.File]::ReadAllText("$PSScriptRoot\hook-windows.py"))
+
+Write-Host '== Camada Linux (~/.config/orison/linux)'
+$linux = "$HOME\.config\orison\linux"
+$linuxBash = '/' + $linux.Substring(0, 1).ToLower() + $linux.Substring(2).Replace('\', '/')
+foreach ($f in Get-ChildItem "$PSScriptRoot\linux" -File -Recurse) {
+    if ($f.Name -eq 'ajustes.py' -or $f.DirectoryName -match '__pycache__') { continue }
+    gravar (Join-Path $linux $f.FullName.Substring("$PSScriptRoot\linux\".Length)) ([IO.File]::ReadAllText($f.FullName))
+}
+$copias = Join-Path ([IO.Path]::GetTempPath()) "orison-ajustes-$PID"
+$saida = & python.exe -X utf8 "$PSScriptRoot\linux\ajustes.py" "$repo\bin\bin" $copias $linuxBash 2>&1
+if ($LASTEXITCODE) {
+    # As cópias anteriores continuam valendo até o ajuste ser revisto
+    $script:pendencias++
+    $saida | ForEach-Object { nota "$_" }
+}
+else {
+    foreach ($f in Get-ChildItem $copias -File) { gravar "$linux\bin\$($f.Name)" ([IO.File]::ReadAllText($f.FullName)) }
+    Remove-Item -Recurse -Force $copias
+}
 $agy = caminhos (fonte 'windows/snapshots/gemini/antigravity-cli/settings.json') | ConvertFrom-Json -AsHashtable
 $agy.trustedWorkspaces = @()
 gravar (destino '~/.gemini/antigravity-cli/settings.json') (($agy | ConvertTo-Json -Depth 10) + "`n")
 
 Write-Host '== Scripts (~/bin)'
-# Fora: instaladores que baixam ARM64, criam symlink ou desceriam a versão do Codex
-$foraBin = '^(nvim|markdown|codex|apollo|visuals)-install|^dotfiles(-update)?(\.cmd)?$|^dotfiles-check\.ps1$'
+# Fora: instaladores que baixam ARM64, criam symlink ou desceriam a versão do Codex, e os comandos que
+# a camada linux/ roda na versão completa
+$foraBin = '^(nvim|markdown|codex|apollo|visuals)-install|^dotfiles(-update)?(\.cmd)?$|^dotfiles-check\.ps1$|^(handoff|despachar|verificar)(\.|$)'
 foreach ($f in Get-ChildItem "$repo\windows\bin" -File) {
     if ($f.Name -match $foraBin) { continue }
     gravar (Join-Path "$HOME\bin" $f.Name) (caminhos ([IO.File]::ReadAllText($f.FullName)))
 }
-# Comandos que os hooks mandam usar (skill retro e autorização de escrita externa), sem porte no repositório
-foreach ($c in 'arc', 'piece', 'escrita-externa') {
-    gravar "$HOME\bin\$c.cmd" "@echo off`r`nrem Shim: script Python do repositorio, adaptado pelo hook-windows.py.`r`npython -X utf8 `"%USERPROFILE%\.config\orison\hook-windows.py`" `"%USERPROFILE%\dotfiles\bin\bin\$c`" %*`r`n"
-    gravar "$HOME\bin\$c" (@'
-#!/usr/bin/env bash
-# Shim para o Git Bash: script Python do repositório, adaptado pelo hook-windows.py.
-# Sem a conversão de caminhos do MSYS, que trocaria /payments por C:/Program Files/Git/payments.
-raiz=$(cygpath -m "$HOME")
-MSYS2_ARG_CONV_EXCL='*' exec python -X utf8 "$raiz/.config/orison/hook-windows.py" "$raiz/dotfiles/bin/bin/COMANDO" "$@"
-
-'@.Replace("`r`n", "`n").Replace('COMANDO', $c))
+# Comandos da camada linux/. Cada um tem duas entradas: NOME, para o Git Bash, e NOME.exe, para o
+# PowerShell, o cmd e os agentes. O .exe é o atalho do scoop, que lê NOME.shim e repassa os argumentos
+# intactos; um .ps1 perderia o "--" e um .cmd estragaria aspas, % e quebras de linha.
+# O marketplace e o piloto têm o código em ~/Orison; sem ele, o comando diz o arquivo que falta.
+$comandos = 'arc', 'banner-render', 'cartao', 'despachar', 'elpis', 'escrita-externa', 'handoff', 'handoff-audit',
+    'marketplace', 'obsidian-orison', 'occ-event', 'piece', 'piloto', 'remoto', 'runtime-label', 'screen-time', 'theme',
+    'transfer', 'verificar', 'wf'
+$atalho = "$HOME\scoop\apps\scoop\current\supporting\shims\kiennq\shim.exe"
+$python = (Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue | Where-Object Source -NotMatch 'WindowsApps' | Select-Object -First 1).Source
+if (-not (Test-Path $atalho) -or -not $python) { $script:pendencias++; nota 'atalhos não criados: falta o scoop ou o Python' }
+foreach ($c in $comandos) {
+    foreach ($velho in '.ps1', '.cmd') { retirar "$HOME\bin\$c$velho" }
+    # O verificar também é usado como biblioteca (source), por isso vai inteiro
+    if ($c -eq 'verificar' -and (Test-Path "$linux\bin\verificar")) { gravar "$HOME\bin\$c" ([IO.File]::ReadAllText("$linux\bin\verificar")) }
+    else { gravar "$HOME\bin\$c" "#!/usr/bin/env bash`n# Comando do dotfiles no Git Bash, pela camada linux/ de ~/Elpis/windows.`nsource ~/.config/orison/linux/preludio.sh`nexecutar $c `"`$@`"`n" }
+    if (-not (Test-Path $atalho) -or -not $python) { continue }
+    gravar "$HOME\bin\$c.shim" "path = `"$python`"`nargs = -X utf8 `"$lancador`" --comando $c`n"
+    $exe = "$HOME\bin\$c.exe"
+    if (-not (Test-Path $exe) -or (Get-FileHash $exe).Hash -ne (Get-FileHash $atalho).Hash) {
+        if ($Conferir) { $script:pendencias++; nota "ausente ou desatualizado: $exe" }
+        else { Copy-Item $atalho $exe -Force; nota "gravado: $exe" }
+    }
 }
 gravar "$HOME\bin\dotfiles-check.ps1" "& `"`$HOME\Elpis\windows\aplicar.ps1`" -Conferir`n"
+if (-not (Select-String -Quiet -SimpleMatch 'trusted_hash' (destino '~/.codex/config.toml'))) {
+    # Aprovar é do usuário. Até lá o Codex funciona, e os hooks dele ficam desligados
+    $script:pendencias++; nota 'hooks do Codex à espera da sua aprovação: abra o codex e escolha "Trust all and continue"'
+}
+foreach ($f in 'resvg', 'psmux') {
+    # resvg desenha o banner do theme; psmux guarda as sessões do remoto
+    if (Get-Command $f -ErrorAction SilentlyContinue) { continue }
+    $script:pendencias++; nota "falta o ${f}: scoop install $f"
+}
 
 Write-Host '== Skills e papéis'
 foreach ($s in Get-ChildItem "$repo\agents\.agents\skills" -Directory) {
@@ -306,6 +396,8 @@ if (-not (Get-ScheduledTask -TaskName $tarefa -ErrorAction SilentlyContinue)) {
 }
 
 if (-not $Conferir) {
+    # As cores escolhidas com o comando theme voltam por cima dos arquivos regravados acima
+    if (Test-Path "$HOME\.local\state\theme\atual") { & "$HOME\bin\theme.exe" --aplicar | ForEach-Object { nota $_ } }
     New-Item -ItemType Directory -Force (Split-Path $estado) | Out-Null
     $aplicados | ConvertTo-Json | Set-Content $estado
     if (Test-Path $backup) { nota "backups em $backup" }

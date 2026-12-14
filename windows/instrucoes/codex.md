@@ -56,6 +56,9 @@ Aplicar antes de qualquer ação:
 - Resposta ao usuário: abre com o resultado ou com a decisão que é dele, tem no
   máximo cinco itens e termina com uma próxima ação. Decisões vêm em perguntas
   numeradas, opções em letras e a recomendada primeiro, para resposta "1A 2B".
+- Decisão pendente que precisa sobreviver à conversa vira cartão:
+  `cartao novo TEMA`, até 20 linhas, conferido com `cartao checa`. Decidida,
+  registre no destino canônico e apague o cartão.
 - Markdown novo só quando um agente futuro precisar dele, no local da camada
   declarado no `AGENTS.md` do projeto e nunca na raiz. Atualize o existente
   antes de criar e apague o superado; o git guarda o histórico. Rascunho, plano
@@ -102,6 +105,10 @@ A ordem de resolução é mecanismo, Worker, Chief e Human.
   esses campos.
 - Se a quota acabar antes da coleta, a entrega fica isolada: `handoff pendentes`
   e `handoff recuperar`.
+- Transfer: ao aviso "TRANSFER obrigatória" ou a pedido do usuário, passe a
+  frente a um Chief zerado com `transfer` (`~/dotfiles/docs/handoff.md`, seção
+  Transfer). No VS Code a aba nova abre com o texto pronto: avise o usuário que
+  falta apertar Enter nela.
 - Arc: cada pedido é medido do prompt ao relato, por hook. Ao aviso "Retro
   pendente", entregue o pedido e depois use a skill `retro`.
 - No Codex, `handoff`, `arc`, `piece`, `tarefas`, `visualizar` e `painel` rodam
@@ -123,7 +130,8 @@ CLI First: o terminal é a base de toda execução. Máquina: Windows 11 x64,
 Windows Terminal, PowerShell 7, Yazi, Neovim, lazygit, delta e gh. O repositório
 fica em `~/dotfiles`, sem edição local. A adaptação desta máquina vive na base
 própria do usuário, em `~/Elpis/windows`: mude lá e aplique com
-`pwsh -File ~/Elpis/windows/aplicar.ps1`.
+`pwsh -File ~/Elpis/windows/aplicar.ps1`. No PowerShell e no cmd, use `wf.exe`:
+`wf` sozinho abre o firewall do Windows.
 
 - Fonte da verdade: o repositório git de cada projeto.
 - Visualização: diagramas ASCII quando esclarecerem plano ou lógica; `.mmd` com

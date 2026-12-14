@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# kitten no Windows Terminal (kitten.py): só "@ ls" e "@ launch".
+source "${BASH_SOURCE[0]%/*}/../preludio.sh"
+python3 "$ORISON_LINUX/kitten.py" "$@"

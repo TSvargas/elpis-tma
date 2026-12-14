@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Recebe por arquivo (campos separados por NUL) o que não passa inteiro pela linha de comando do
+# Windows: pasta, quantidade de variáveis, variáveis NOME=VALOR e o comando com os argumentos.
+# É o primeiro processo de um painel do Windows Terminal e de todo script bash aberto por programa
+# nativo. O arquivo é apagado depois de lido.
+source "${BASH_SOURCE[0]%[/\\]*}/preludio.sh"
+mapfile -d '' -t campos < "$1"
+rm -f -- "$1"
+[ -z "${campos[0]}" ] || cd "${campos[0]}" || exit 1
+n=$((2 + campos[1]))
+for ((i = 2; i < n; i++)); do export "${campos[i]?}"; done
+exec "${campos[@]:n}"

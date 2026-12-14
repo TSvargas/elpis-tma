@@ -1,0 +1,38 @@
+
+# ---------------------------------------------------------------------------
+# Regras desta máquina, somadas ao arquivo do repositório por windows/aplicar.ps1.
+# Conectores que gastam verba ou falam com lead e aluno: leitura e rascunho passam,
+# o que publica, envia, ativa ou apaga pergunta antes. Ferramenta nova e sem regra
+# também pergunta. Para tirar a trava, apague a seção e rode aplicar.ps1.
+
+[mcp.claude_ai_META_MCP]
+leitura = [
+  'ads_get_.*|ads_insights_.*|ads_library_search|ads_account_get_activity_logs',
+  'ads_catalog_(get|list)_.*|ads_catalog_event_source_get(_.*)?',
+  'ads_experiment_(abtest|lift)_get_test|ads_experiment_check_eligibility|ads_experiment_list_tests',
+  'ads_permission_(list|preview)_.*|ads_pixel_(event|parameter)_read',
+  'ads_log_ui_interaction|offer_report',
+]
+escrita = []
+reservado = []
+
+[mcp.claude_ai_Disparo_Maker]
+leitura = [
+  'contexto|destinatarios|etiquetas|pedidos|pessoa|resultados|templates|previa_publico|como_montar_fluxo',
+  'listar_(automacoes|disparos)|ver_(automacao|disparo|fluxo)',
+]
+# Monta ou para um disparo. Nada aqui manda mensagem.
+escrita = [
+  'criar_disparo|duplicar_disparo|preparar_publico|renomear_bloco|salvar_fluxo_json',
+  'editar_(fluxo|publico|textos)|pausar_(automacao|disparo)',
+]
+reservado = [
+  'disparar|agendar|desmarcar_agendamento|enviar_teste|retomar_disparo|cancelar_disparo',
+  '(ativar|criar|editar|testar)_automacao',
+]
+
+[mcp.claude_ai_OdontoChat]
+leitura = ['contexto|fila|mensagem']
+# O preparar_* só cria rascunho; quem executa é o confirmar.
+escrita = ['preparar_.*|anexar_do_drive|descartar_rascunhos']
+reservado = ['confirmar']

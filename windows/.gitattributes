@@ -1,0 +1,2 @@
+# O Git Bash não lê script com CRLF, e o autocrlf desta máquina converteria no checkout
+* text=auto eol=lf
